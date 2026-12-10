@@ -23,10 +23,10 @@ public class Konaklama {
     private Rezervasyon rezervasyon;
 
     @Column(name = "gercek_giris", nullable = false)
-    private LocalDateTime gercekGiris;
+    private LocalDateTime gercekGirisZamani;
 
     @Column(name = "gercek_cikis")
-    private LocalDateTime gercekCikis;
+    private LocalDateTime gercekCikisZamani;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "giris_yapan_personel_id", nullable = false)
@@ -38,8 +38,9 @@ public class Konaklama {
 
     @PrePersist
     protected void onCreate() {
-        if (this.gercekGiris == null) {
-            this.gercekGiris = LocalDateTime.now();
+        if (this.gercekGirisZamani == null) {
+            this.gercekGirisZamani = LocalDateTime.now();
         }
+
     }
 }

@@ -16,7 +16,7 @@ public interface KonaklamaRepository extends JpaRepository<Konaklama, Long> {
     Optional<Konaklama> findByRezervasyonId(Long rezervasyonId);
     
     // Henüz check-out yapmamış (aktif konaklayan) misafirleri getirir
-    List<Konaklama> findByGercekCikisIsNull();
+    List<Konaklama> findByGercekCikisZamaniIsNull();
 
     // Veritabanındaki sp_konaklama_tutari_hesapla fonksiyonunu çağırır
     @Query(value = "SELECT * FROM sp_konaklama_tutari_hesapla(:konaklamaId)", nativeQuery = true)

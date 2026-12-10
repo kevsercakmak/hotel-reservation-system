@@ -28,7 +28,7 @@ public class KonaklamaController {
             Map<String, Object> res = new HashMap<>();
             res.put("mesaj", "Check-in işlemi başarıyla tamamlandı.");
             res.put("konaklamaId", konaklama.getId());
-            res.put("gercekGiris", konaklama.getGercekGiris());
+            res.put("gercekGiris", konaklama.getGercekGirisZamani());
             return ResponseEntity.ok(res);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
@@ -42,7 +42,7 @@ public class KonaklamaController {
             Map<String, Object> res = new HashMap<>();
             res.put("mesaj", "Check-out işlemi tamamlandı, oda temizlik durumuna alındı.");
             res.put("konaklamaId", konaklama.getId());
-            res.put("gercekCikis", konaklama.getGercekCikis());
+            res.put("gercekCikis", konaklama.getGercekCikisZamani());
             return ResponseEntity.ok(res);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
@@ -84,7 +84,7 @@ public class KonaklamaController {
             item.put("rezervasyonId", k.getRezervasyon().getId());
             item.put("odaNumarasi", k.getRezervasyon().getOda().getOdaNumarasi());
             item.put("misafirAdSoyad", k.getRezervasyon().getMisafir().getAd() + " " + k.getRezervasyon().getMisafir().getSoyad());
-            item.put("gercekGiris", k.getGercekGiris());
+            item.put("gercekGiris", k.getGercekGirisZamani());
             liste.add(item);
         }
         return ResponseEntity.ok(liste);

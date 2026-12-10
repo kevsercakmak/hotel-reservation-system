@@ -40,7 +40,7 @@ public class KonaklamaService {
         Konaklama konaklama = Konaklama.builder()
                 .rezervasyon(rezervasyon)
                 .girisYapanPersonel(personel)
-                .gercekGiris(LocalDateTime.now())
+                .gercekGirisZamani(LocalDateTime.now())
                 .build();
 
         return konaklamaRepository.save(konaklama);
@@ -52,14 +52,14 @@ public class KonaklamaService {
         Konaklama konaklama = konaklamaRepository.findById(konaklamaId)
                 .orElseThrow(() -> new RuntimeException("Konaklama kaydı bulunamadı: " + konaklamaId));
 
-        if (konaklama.getGercekCikis() != null) {
+        if (konaklama.getGercekCikisZamani() != null) {
             throw new RuntimeException("Bu konaklama için zaten check-out yapılmış.");
         }
 
         Personel personel = personelRepository.findById(personelId)
                 .orElseThrow(() -> new RuntimeException("Personel bulunamadı: " + personelId));
 
-        konaklama.setGercekCikis(LocalDateTime.now());
+        konaklama.setGercekCikisZamani(LocalDateTime.now());
         konaklama.setCikisYapanPersonel(personel);
 
         return konaklamaRepository.save(konaklama);
@@ -92,7 +92,7 @@ public class KonaklamaService {
     }
 
     public List<Konaklama> aktifKonaklamalariGetir() {
-        return konaklamaRepository.findByGercekCikisIsNull();
+        return konaklamaRepository.findByGercekCikisZamaniIsNull();
     }
 
     public List<EkHizmet> tumEkHizmetleriGetir() {
