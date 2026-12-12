@@ -3,174 +3,371 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grand Aurelia Otel | Rezervasyon & Yönetim Sistemi</title>
+    <title>Grand Aurelia Hotel | Konaklama & Yönetim Platformu</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
     <header class="navbar">
-        <div class="brand">
+        <div class="brand" onclick="switchMode('guest')" style="cursor:pointer;">
             <span class="brand-icon">◆</span>
             <div>
                 <h1>GRAND AURELIA</h1>
-                <small>Otel Rezervasyon & Operasyon Sistemi</small>
+                <small>Luxury Resort & Hotel Management</small>
             </div>
         </div>
-        <nav class="nav-links">
-            <button class="nav-btn active" onclick="showTab('odalar')">Odalar & Rezervasyon</button>
-            <button class="nav-btn" onclick="showTab('rezervasyonlarim')" id="btnRezTab">Rezervasyonlar</button>
-            <button class="nav-btn" onclick="showTab('yonetici')" id="btnAdminTab">Yönetici & Raporlar</button>
-        </nav>
-        <div class="auth-status" id="authStatus">
-            <button class="btn-outline" onclick="openAuthModal()">Giriş Yap / Kayıt Ol</button>
+
+        <div class="nav-center" id="navMenu">
+            <!-- JS ile role göre dinamik doldurulacak -->
         </div>
+
+        <div class="auth-status" id="authStatus"></div>
     </header>
 
     <div id="toast" class="toast hidden"></div>
 
-    <main class="container">
-        <!-- SEKME 1: ODALAR & REZERVASYON -->
-        <section id="tab-odalar" class="tab-section active">
-            <div class="hero-card">
-                <h2>Konforlu Konaklama Deneyimi</h2>
-                <p>Müsait odaları inceleyin, tarih seçerek anında rezervasyon oluşturun.</p>
-                <div class="filter-bar">
-                    <div class="form-group">
+    <!-- ========================================================= -->
+    <!-- 1. KULLANICI (MİSAFİR) DÜNYASI                            -->
+    <!-- ========================================================= -->
+    <div id="guestWorkspace">
+        <section class="hero-banner">
+            <div class="hero-overlay">
+                <span class="hero-tag">★ 4.9 / 5.0 Misafir Memnuniyeti • Deniz & Şehir Manzaralı Odalar</span>
+                <h2>Eşsiz Bir Konaklama Deneyimine Hoş Geldiniz</h2>
+                <p>Size özel tasarlanmış Standart, Deluxe ve Suit odalarımızı keşfedin, saniyeler içinde rezervasyonunuzu tamamlayın.</p>
+
+                <div class="search-widget">
+                    <div class="widget-field">
                         <label>Giriş Tarihi</label>
-                        <input type="date" id="filterGiris">
+                        <input type="date" id="girisTarihi">
                     </div>
-                    <div class="form-group">
+                    <div class="widget-field">
                         <label>Çıkış Tarihi</label>
-                        <input type="date" id="filterCikis">
+                        <input type="date" id="cikisTarihi">
                     </div>
-                    <div class="form-group">
-                        <label>Misafir ID</label>
-                        <input type="number" id="rezMisafirId" value="1" min="1">
+                    <div class="widget-field">
+                        <label>Oda Tipi</label>
+                        <select id="filtreOdaTipi" onchange="odalarFiltrele()">
+                            <option value="ALL">Tüm Oda Tipleri</option>
+                            <option value="Standart">Standart Oda</option>
+                            <option value="Deluxe">Deluxe Oda</option>
+                            <option value="Suit">Suit Oda</option>
+                        </select>
                     </div>
-                    <div class="form-group">
-                        <label>Kişi Sayısı</label>
-                        <input type="number" id="rezKisiSayisi" value="2" min="1" max="6">
+                    <div class="widget-field">
+                        <label>Sadece Müsaitler</label>
+                        <select id="filtreDurum" onchange="odalarFiltrele()">
+                            <option value="ALL">Tüm Odalar</option>
+                            <option value="bos">Sadece Müsait (Boş)</option>
+                        </select>
                     </div>
-                    <button class="btn-primary" onclick="odalarGetir()">Odaları Listele</button>
+                    <button class="btn-gold" onclick="odalarGetir()">Odaları Ara</button>
                 </div>
             </div>
-
-            <div class="section-header">
-                <h3>Otel Odaları</h3>
-                <span class="badge" id="odaSayisiBadge">Yükleniyor...</span>
-            </div>
-            <div class="rooms-grid" id="roomsGrid"></div>
         </section>
 
-        <!-- SEKME 2: REZERVASYONLARIM -->
-        <section id="tab-rezervasyonlarim" class="tab-section">
-            <div class="card">
+        <main class="container">
+            <!-- SEKME A: ODALAR VİTRİNİ -->
+            <section id="guest-tab-odalar" class="sub-view active">
                 <div class="section-header">
-                    <h3>Misafir Rezervasyon Geçmişi</h3>
-                    <div class="inline-form">
-                        <input type="number" id="searchMisafirId" value="1" min="1" placeholder="Misafir ID">
-                        <button class="btn-primary" onclick="misafirRezervasyonlariGetir()">Sorgula</button>
+                    <div>
+                        <h3>Oda Seçeneklerimiz</h3>
+                        <p class="subtitle">Tüm odalarımızda yüksek hızlı Wi-Fi, 7/24 oda servisi ve açık büfe kahvaltı dahildir.</p>
+                    </div>
+                    <span class="badge" id="odaSayisiBadge">Yükleniyor...</span>
+                </div>
+                <div class="rooms-grid" id="roomsGrid"></div>
+            </section>
+
+            <!-- SEKME B: REZERVASYONLARIM -->
+            <section id="guest-tab-rezervasyonlar" class="sub-view">
+                <div class="card">
+                    <div class="section-header">
+                        <div>
+                            <h3>Rezervasyonlarım</h3>
+                            <p class="subtitle">Aktif ve geçmiş konaklama kayıtlarınızı görüntüleyin veya iptal edin.</p>
+                        </div>
+                        <div class="inline-form">
+                            <label style="font-size:0.85rem;color:#64748b;">Misafir ID:</label>
+                            <input type="number" id="guestMisafirId" value="1" min="1" style="width:90px;">
+                            <button class="btn-primary" onclick="misafirRezervasyonlariGetir()">Listele</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rez. No</th>
+                                    <th>Misafir</th>
+                                    <th>Oda No</th>
+                                    <th>Giriş Tarihi</th>
+                                    <th>Çıkış Tarihi</th>
+                                    <th>Kişi</th>
+                                    <th>Durum</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rezTableBody">
+                                <tr><td colspan="8" class="muted">Rezervasyonlarınızı görmek için Listele'ye tıklayın.</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Misafir</th>
-                                <th>Oda No</th>
-                                <th>Giriş</th>
-                                <th>Çıkış</th>
-                                <th>Kişi</th>
-                                <th>Durum</th>
-                                <th>İşlem</th>
-                            </tr>
-                        </thead>
-                        <tbody id="rezTableBody">
-                            <tr><td colspan="8" class="muted">Rezervasyonları görmek için giriş yapın ve Sorgula'ya basın.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- SEKME 3: YÖNETİCİ & RAPORLAR -->
-        <section id="tab-yonetici" class="tab-section">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <span>Aylık Toplam Rezervasyon</span>
-                    <strong id="statToplamRez">-</strong>
+            <!-- SEKME C: OTEL DEĞERLENDİRME & YORUMLAR -->
+            <section id="guest-tab-yorumlar" class="sub-view">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Otelimizi Değerlendirin</h3>
+                        <p class="subtitle" style="margin-bottom:1rem;">Konaklama deneyiminizi puanlayın, görüşlerinizi diğer misafirlerle paylaşın.</p>
+                        <form onsubmit="degerlendirmeGonder(event)" class="stack-form">
+                            <label>Puanınız</label>
+                            <select id="yorumPuan">
+                                <option value="5">★★★★★ (5 - Mükemmel)</option>
+                                <option value="4">★★★★☆ (4 - Çok İyi)</option>
+                                <option value="3">★★★☆☆ (3 - Ortalama)</option>
+                                <option value="2">★★☆☆☆ (2 - Geliştirilmeli)</option>
+                                <option value="1">★☆☆☆☆ (1 - Kötü)</option>
+                            </select>
+                            <label>Konakladığınız Oda No (Opsiyonel)</label>
+                            <input type="text" id="yorumOdaNo" placeholder="Örn: 305">
+                            <label>Yorumunuz</label>
+                            <textarea id="yorumMetin" rows="4" placeholder="Oda temizliği, hizmet kalitesi ve atmosfer hakkındaki düşünceleriniz..." required></textarea>
+                            <button type="submit" class="btn-gold">Değerlendirmeyi Yayınla</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="section-header">
+                            <h3>Misafir Değerlendirmeleri</h3>
+                            <span class="badge" id="ortalamaPuanBadge">★ -</span>
+                        </div>
+                        <div id="yorumlarListesi" class="reviews-list"></div>
+                    </div>
                 </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2. YÖNETİCİ OPERASYON DÜNYASI                           -->
+    <!-- ========================================================= -->
+    <div id="adminWorkspace" class="hidden">
+        <div class="admin-header-bar">
+            <div class="container" style="margin:0 auto;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h2 style="color:#d4af37;font-size:1.3rem;">Yönetici Kontrol Merkezi</h2>
+                    <p style="color:#94a3b8;font-size:0.85rem;">Otel odaları, personel kadrosu, temizlik operasyonları ve finansal raporlar</p>
+                </div>
+                <button class="btn-outline" onclick="switchMode('guest')">Misafir Vitrinini Gör ↗</button>
+            </div>
+        </div>
+
+        <main class="container">
+            <!-- KPI ÖZET KARTLARI -->
+            <div class="stats-grid">
                 <div class="stat-card">
                     <span>Aylık Toplam Gelir</span>
                     <strong id="statToplamGelir">-</strong>
                 </div>
                 <div class="stat-card">
-                    <span>Doluluk Oranı</span>
+                    <span>Aylık Rezervasyon</span>
+                    <strong id="statToplamRez">-</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Otel Doluluk Oranı</span>
                     <strong id="statDoluluk">-</strong>
                 </div>
-            </div>
-
-            <div class="two-col">
-                <div class="card">
-                    <h3>Aylık Gelir & Doluluk Raporu (sp_aylik_rapor)</h3>
-                    <div class="inline-form">
-                        <input type="number" id="raporYil" value="2026" min="2020" max="2030">
-                        <input type="number" id="raporAy" value="12" min="1" max="12">
-                        <button class="btn-primary" onclick="aylikRaporGetir()">Raporu Getir</button>
-                    </div>
-
-                    <hr>
-                    <h3>Yeni Oda Ekle (Yönetici)</h3>
-                    <form onsubmit="yeniOdaEkle(event)" class="stack-form">
-                        <input type="text" id="yeniOdaNo" placeholder="Oda Numarası (örn: 501)" required>
-                        <input type="number" id="yeniOdaKat" placeholder="Kat (örn: 5)" required>
-                        <select id="yeniOdaTipi">
-                            <option value="1">1 - Standart</option>
-                            <option value="2">2 - Deluxe</option>
-                            <option value="3">3 - Suit</option>
-                        </select>
-                        <button type="submit" class="btn-gold">Odayı Kaydet</button>
-                    </form>
-                </div>
-
-                <div class="card">
-                    <div class="section-header">
-                        <h3>Oda Temizlik & Durum İzleme</h3>
-                        <button class="btn-outline" onclick="temizlikRaporuGetir()">Yenile</button>
-                    </div>
-                    <div class="table-wrap max-h">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Oda</th>
-                                    <th>Kat</th>
-                                    <th>Tip</th>
-                                    <th>Durum</th>
-                                </tr>
-                            </thead>
-                            <tbody id="temizlikTableBody">
-                                <tr><td colspan="4" class="muted">Yönetici veya Resepsiyon girişi gerektirir.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="stat-card">
+                    <span>Toplam Oda Sayısı</span>
+                    <strong id="statOdaSayisi">-</strong>
                 </div>
             </div>
-        </section>
-    </main>
 
-    <!-- GİRİŞ / KAYIT MODAL -->
+            <!-- YÖNETİCİ ALT SEKMELER -->
+            <div class="admin-tabs">
+                <button class="admin-tab-btn active" onclick="showAdminSub('rapor-operasyon', this)">Raporlar & Temizlik Takibi</button>
+                <button class="admin-tab-btn" onclick="showAdminSub('oda-yonetimi', this)">Oda Yönetimi</button>
+                <button class="admin-tab-btn" onclick="showAdminSub('personel-yonetimi', this)">Personel Yönetimi</button>
+            </div>
+
+            <!-- ALT SEKME 1: RAPORLAR & TEMİZLİK -->
+            <div id="admin-sub-rapor-operasyon" class="admin-sub active">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Aylık Finansal & Doluluk Analizi</h3>
+                        <p class="subtitle">PostgreSQL <code>sp_aylik_rapor</code> prosedürü ile canlı hesaplanır.</p>
+                        <div class="inline-form" style="margin-top:1rem;">
+                            <input type="number" id="raporYil" value="2026" min="2020" max="2030" style="width:100px;">
+                            <input type="number" id="raporAy" value="12" min="1" max="12" style="width:80px;">
+                            <button class="btn-primary" onclick="aylikRaporGetir()">Raporu Hesapla</button>
+                        </div>
+                        <hr>
+                        <h4>Bugünkü Giriş / Çıkış Hareketleri (<code>vw_bugun_giris_cikis</code>)</h4>
+                        <div class="table-wrap" style="margin-top:0.5rem;">
+                            <table>
+                                <thead>
+                                    <tr><th>Rez</th><th>Misafir</th><th>Oda</th><th>Durum</th></tr>
+                                </thead>
+                                <tbody id="gunlukHareketBody">
+                                    <tr><td colspan="4" class="muted">Yükleniyor...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="section-header">
+                            <h3>Oda Temizlik & Durum İzleme</h3>
+                            <button class="btn-outline" onclick="temizlikRaporuGetir()">Yenile</button>
+                        </div>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead>
+                                    <tr><th>Oda No</th><th>Kat</th><th>Oda Tipi</th><th>Durum</th></tr>
+                                </thead>
+                                <tbody id="temizlikTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ALT SEKME 2: ODA YÖNETİMİ -->
+            <div id="admin-sub-oda-yonetimi" class="admin-sub">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Yeni Oda Tanımla</h3>
+                        <form onsubmit="yeniOdaEkle(event)" class="stack-form">
+                            <label>Oda Numarası</label>
+                            <input type="text" id="yeniOdaNo" placeholder="Örn: 501" required>
+                            <label>Kat Numarası</label>
+                            <input type="number" id="yeniOdaKat" placeholder="Örn: 5" required>
+                            <label>Oda Tipi</label>
+                            <select id="yeniOdaTipi">
+                                <option value="1">1 - Standart Oda</option>
+                                <option value="2">2 - Deluxe Oda</option>
+                                <option value="3">3 - Suit Oda</option>
+                            </select>
+                            <button type="submit" class="btn-gold">Odayı Sisteme Ekle</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Mevcut Otel Odaları</h3>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead>
+                                    <tr><th>ID</th><th>Oda No</th><th>Kat</th><th>Tip</th><th>Durum</th><th>İşlem</th></tr>
+                                </thead>
+                                <tbody id="adminOdalarBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ALT SEKME 3: PERSONEL YÖNETİMİ -->
+            <div id="admin-sub-personel-yonetimi" class="admin-sub">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Yeni Personel Kaydı</h3>
+                        <form onsubmit="yeniPersonelEkle(event)" class="stack-form">
+                            <label>Ad</label>
+                            <input type="text" id="persAd" placeholder="Örn: Mehmet" required>
+                            <label>Soyad</label>
+                            <input type="text" id="persSoyad" placeholder="Örn: Demir" required>
+                            <label>Görev / Departman</label>
+                            <select id="persGorev">
+                                <option value="Resepsiyon">Resepsiyon</option>
+                                <option value="Kat Hizmetleri">Kat Hizmetleri</option>
+                                <option value="Yönetici">Yönetici</option>
+                                <option value="Teknik Servis">Teknik Servis</option>
+                            </select>
+                            <label>Telefon</label>
+                            <input type="text" id="persTel" placeholder="0555 000 00 00">
+                            <button type="submit" class="btn-gold">Personeli Kaydet</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="section-header">
+                            <h3>Aktif Personel Listesi</h3>
+                            <button class="btn-outline" onclick="personelleriGetir()">Yenile</button>
+                        </div>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead>
+                                    <tr><th>ID</th><th>Ad Soyad</th><th>Görev</th><th>Telefon</th><th>İşlem</th></tr>
+                                </thead>
+                                <tbody id="personelTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- GİRİŞ YAP & KAYIT OL MODALI                               -->
+    <!-- ========================================================= -->
     <div id="authModal" class="modal hidden">
         <div class="modal-box">
             <div class="modal-header">
-                <h3>Sistem Girişi</h3>
+                <div class="modal-tabs">
+                    <button id="tabBtnLogin" class="m-tab active" onclick="switchAuthForm('login')">Giriş Yap</button>
+                    <button id="tabBtnRegister" class="m-tab" onclick="switchAuthForm('register')">Kayıt Ol</button>
+                </div>
                 <button class="close-btn" onclick="closeAuthModal()">✕</button>
             </div>
-            <form onsubmit="loginYap(event)" class="stack-form">
+
+            <!-- GİRİŞ FORMU -->
+            <form id="loginForm" onsubmit="loginYap(event)" class="stack-form">
                 <label>Kullanıcı Adı</label>
-                <input type="text" id="loginUser" value="zeynep_admin" required>
+                <input type="text" id="loginUser" placeholder="Kullanıcı adınız" required>
                 <label>Şifre</label>
-                <input type="password" id="loginPass" placeholder="Şifrenizi girin" required>
-                <button type="submit" class="btn-primary">Giriş Yap</button>
+                <input type="password" id="loginPass" placeholder="••••••••" required>
+                <button type="submit" class="btn-gold">Giriş Yap</button>
+                <p style="font-size:0.78rem;color:#64748b;text-align:center;">
+                    Yönetici hesabı ile girerseniz doğrudan Yönetici Paneli açılır.
+                </p>
+            </form>
+
+            <!-- KAYIT OL FORMU -->
+            <form id="registerForm" onsubmit="registerYap(event)" class="stack-form hidden">
+                <label>Kullanıcı Adı</label>
+                <input type="text" id="regUser" placeholder="Örn: kevser_misafir" required>
+                <label>Şifre</label>
+                <input type="password" id="regPass" placeholder="En az 4 karakter" required>
+                <label>Hesap Türü</label>
+                <select id="regRol">
+                    <option value="misafir">Misafir (Oda Rezervasyonu & Puanlama)</option>
+                    <option value="yonetici">Otel Yöneticisi (Tam Yönetim Paneli)</option>
+                </select>
+
+                <button type="submit" class="btn-gold">Hesap Oluştur ve Giriş Yap</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- REZERVASYON ONAY MODALI                                   -->
+    <!-- ========================================================= -->
+    <div id="rezModal" class="modal hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="rezModalBaslik">Rezervasyon Oluştur</h3>
+                <button class="close-btn" onclick="closeRezModal()">✕</button>
+            </div>
+            <form onsubmit="rezervasyonOnayla(event)" class="stack-form">
+                <input type="hidden" id="seciliOdaId">
+                <div id="rezOzetKutu" class="summary-box"></div>
+                <label>Misafir ID</label>
+                <input type="number" id="modalMisafirId" value="1" min="1" required>
+                <label>Kişi Sayısı</label>
+                <input type="number" id="modalKisiSayisi" value="2" min="1" max="6" required>
+                <button type="submit" class="btn-gold">Rezervasyonu Tamamla</button>
             </form>
         </div>
     </div>

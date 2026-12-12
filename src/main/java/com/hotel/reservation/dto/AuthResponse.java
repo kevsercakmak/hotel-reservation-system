@@ -1,18 +1,26 @@
 package com.hotel.reservation.dto;
 
 public class AuthResponse {
-
     private String token;
     private String kullaniciAdi;
     private String rol;
+    private Long misafirId;
+    private Long personelId;
 
-    public AuthResponse() {
-    }
+    public AuthResponse() {}
 
     public AuthResponse(String token, String kullaniciAdi, String rol) {
         this.token = token;
         this.kullaniciAdi = kullaniciAdi;
         this.rol = rol;
+    }
+
+    public AuthResponse(String token, String kullaniciAdi, String rol, Long misafirId, Long personelId) {
+        this.token = token;
+        this.kullaniciAdi = kullaniciAdi;
+        this.rol = rol;
+        this.misafirId = misafirId;
+        this.personelId = personelId;
     }
 
     public String getToken() { return token; }
@@ -23,4 +31,10 @@ public class AuthResponse {
 
     public String getRol() { return rol; }
     public void setRol(String rol) { this.rol = rol; }
+
+    public Long getMisafirId() { return misafirId; }
+    public void setMisafirId(Long misafirId) { this.misafirId = misafirId; }
+
+    public Long getPersonelId() { return personelId; }
+    public void setPersonelId(Long personelId) { this.personelId = personelId; }
 }
