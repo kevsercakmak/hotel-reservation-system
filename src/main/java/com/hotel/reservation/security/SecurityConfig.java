@@ -37,6 +37,8 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/odalar/**").permitAll()
+                .requestMatchers("/api/yonetici/**").hasRole("YONETICI")
+                .requestMatchers("/api/raporlar/**").hasAnyRole("RESEPSIYON", "YONETICI")
                 .requestMatchers("/api/checkout/**").hasAnyRole("RESEPSIYON", "YONETICI")
                 .anyRequest().authenticated()
             )

@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -77,5 +78,51 @@ public class RezervasyonService {
                 .kisiSayisi(r.getKisiSayisi())
                 .durum(r.getDurum())
                 .build();
+    }
+
+    // Misafirin kendi rezervasyonlarını ve durumlarını listeleme
+    public List<RezervasyonResponse> misafirRezervasyonlariniGetir(Long misafirId) {
+        List<Rezervasyon> kayitlar = rezervasyonRepository.findByMisafirIdOrderByOlusturmaTarihiDesc(misafirId);
+        List<RezervasyonResponse> liste = new ArrayList<>();
+
+        for (Rezervasyon r : kayitlar) {
+            RezervasyonResponse dto = RezervasyonResponse.builder()
+                    .id(r.getId())
+                    .misafirAdSoyad(r.getMisafir().getAd() + " " + r.getMisafir().getSoyad())
+                    .odaNumarasi(r.getOda().getOdaNumarasi())
+                    .girisTarihi(r.getGirisTarihi())
+                    .cikisTarihi(r.getCikisTarihi())
+                    .kisiSayisi(r.getKisiSayisi())
+                    .durum(r.getDurum())
+                    .build();
+            liste.add(dto);
+        }
+        return liste;
+    }
+
+    // Rezervasyon İptali (Sadece 'beklemede' veya 'onayli' olanlar iptal edilebilir)
+    @Transactional
+    public String rezervasyonIptalEt(Long rezervasyonId) {
+        Rezervasyon rezervasyon = rezervasyonRepository.findById(rezervasyonId)
+                .orElseThrow(() -> new RuntimeException("Rezervasyon bulunamadı: " + rezervasyonId));
+
+        if ("iptal".equalsIgnoreCase(rezervasyon.getDurum())) {
+            throw new IllegalStateException("Bu rezervasyon zaten iptal edilmiş.");
+        }
+        if ("tamamlandi".equalsIgnoreCase(rezervasyon.getDurum())) {
+            throw new IllegalStateException("Tamamlanmış bir konaklamanın rezervasyonu iptal edilemez.");
+        }
+
+        rezervasyon.setDurum("iptal");
+        rezervasyonRepository.save(rezervasyon);
+
+        // Oda şu an bu rezervasyon nedeniyle 'rezerve' görünüyorsa tekrar 'bos' yap
+        Oda oda = rezervasyon.getOda();
+        if ("rezerve".equalsIgnoreCase(oda.getDurum())) {
+            oda.setDurum("bos");
+            odaRepository.save(oda);
+        }
+
+        return "Rezervasyon (#" + rezervasyonId + ") başarıyla iptal edildi.";
     }
 }

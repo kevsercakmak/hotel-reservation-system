@@ -13,6 +13,7 @@ import java.util.List;
 public interface RezervasyonRepository extends JpaRepository<Rezervasyon, Long> {
     List<Rezervasyon> findByMisafirId(Long misafirId);
     List<Rezervasyon> findByDurum(String durum);
+    List<Rezervasyon> findByMisafirIdOrderByOlusturmaTarihiDesc(Long misafirId);
 
     // Veritabanı seviyesindeki trigger'ın yanı sıra servis katmanında da çakışma kontrolü için
     @Query("SELECT COUNT(r) > 0 FROM Rezervasyon r WHERE r.oda.id = :odaId AND r.durum <> 'iptal' " +

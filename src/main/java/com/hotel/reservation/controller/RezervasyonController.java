@@ -29,4 +29,13 @@ public class RezervasyonController {
         RezervasyonResponse response = rezervasyonService.rezervasyonOlustur(request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+    @GetMapping("/misafir/{misafirId}")
+    public ResponseEntity<List<RezervasyonResponse>> misafirRezervasyonlari(@PathVariable Long misafirId) {
+        return ResponseEntity.ok(rezervasyonService.misafirRezervasyonlariniGetir(misafirId));
+    }
+
+    @PutMapping("/{id}/iptal")
+    public ResponseEntity<String> rezervasyonIptal(@PathVariable Long id) {
+        return ResponseEntity.ok(rezervasyonService.rezervasyonIptalEt(id));
+    }
 }

@@ -12,6 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.Locale;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -30,16 +31,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(7).replace("\"", "").trim();
             if (jwtUtil.tokenGecerliMi(token)) {
                 String kullaniciAdi = jwtUtil.kullaniciAdiCikar(token);
                 String rol = jwtUtil.rolCikar(token);
 
-                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + rol.toUpperCase());
+                String formattedRole = rol.toUpperCase(Locale.ENGLISH).startsWith("ROLE_")
+                        ? rol.toUpperCase(Locale.ENGLISH)
+                        : "ROLE_" + rol.toUpperCase(Locale.ENGLISH);
+
+                SimpleGrantedAuthority authority = new SimpleGrantedAuthority(formattedRole);
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(kullaniciAdi, null, Collections.singletonList(authority));
 
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+            } else {
+                System.out.println("JWT GECERSIZ! Gelen token: " + token);
             }
         }
 
