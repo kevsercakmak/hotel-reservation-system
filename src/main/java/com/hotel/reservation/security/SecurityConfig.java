@@ -34,13 +34,18 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
+                // Statik kaynaklar ve sayfa yönlendirmeleri
+                .requestMatchers("/", "/index.html", "/admin", "/admin.html", "/odalar/*", "/oda-detay.html", "/css/**", "/js/**", "/uploads/**", "/favicon.ico").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
+                // Kimlik doğrulama
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/odalar/**").permitAll()
+                // Misafir (giriş yapmamış) okuma izinleri
+                .requestMatchers(HttpMethod.GET, "/api/odalar/**", "/api/degerlendirmeler/**").permitAll()
+                // Yönetici özel uçları (sunucu tarafı sıkı kontrol)
                 .requestMatchers("/api/yonetici/**").hasRole("YONETICI")
-                .requestMatchers("/api/raporlar/**").hasAnyRole("RESEPSIYON", "YONETICI")
-                .requestMatchers("/api/checkout/**").hasAnyRole("RESEPSIYON", "YONETICI")
+                // Personel + Yönetici operasyon uçları
+                .requestMatchers("/api/raporlar/**", "/api/checkout/**", "/api/operasyon/**").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
+                // Diğer tüm işlemler için giriş zorunlu
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

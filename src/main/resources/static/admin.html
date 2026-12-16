@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici Kontrol Paneli (/admin) | Grand Aurelia</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .admin-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 66px); }
+        @media (max-width: 900px) { .admin-layout { grid-template-columns: 1fr; } }
+        .sidebar { background: var(--navy-light); color: #cbd5e1; padding: 1.25rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
+        .side-btn {
+            background: transparent; border: none; color: #cbd5e1; text-align: left;
+            padding: 0.75rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+        }
+        .side-btn:hover, .side-btn.active { background: var(--navy); color: var(--gold); border-left: 3px solid var(--gold); }
+        .admin-main { padding: 1.75rem; }
+        .panel-sec { display: none; }
+        .panel-sec.active { display: block; }
+        .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.78rem; border-radius: 5px; border: none; cursor: pointer; font-weight: 600; }
+        .btn-info { background: #0284c7; color: #fff; }
+        .btn-ok { background: #16a34a; color: #fff; }
+        .btn-warn { background: #d97706; color: #fff; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand">
+            <span class="brand-icon">◆</span>
+            <div>
+                <h1>GRAND AURELIA — ADMIN</h1>
+                <small>Otel Yönetim & Operasyon Merkezi (/admin)</small>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;" id="adminAuthBar"></div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- YETKİSİZ GİRİŞ EKRANI -->
+    <div id="adminLoginGate" class="container" style="max-width:420px;margin-top:4rem;">
+        <div class="card">
+            <h3 style="margin-bottom:0.4rem;">Yönetici Paneli Girişi</h3>
+            <p class="subtitle" style="margin-bottom:1.2rem;">Bu alan yalnızca yetkili otel yöneticilerine açıktır.</p>
+            <form onsubmit="adminLogin(event)" class="stack-form">
+                <label>Yönetici Kullanıcı Adı</label>
+                <input type="text" id="admUser" value="zeynep_admin" required>
+                <label>Şifre</label>
+                <input type="password" id="admPass" placeholder="••••••••" required>
+                <button type="submit" class="btn-gold">Yönetici Girişi Yap</button>
+            </form>
+            <hr>
+            <button class="btn-outline" style="width:100%;color:var(--navy);border-color:var(--navy);" onclick="window.location.href='/'">← Müşteri Vitrinine Dön</button>
+        </div>
+    </div>
+
+    <!-- YETKİLİ YÖNETİCİ ÇALIŞMA ALANI -->
+    <div id="adminPanelRoot" class="admin-layout hidden">
+        <aside class="sidebar">
+            <button class="side-btn active" onclick="openAdminTab('dashboard', this)">📊 Dashboard & Raporlar</button>
+            <button class="side-btn" onclick="openAdminTab('odalar', this)">🛏 Oda & Görsel Yönetimi</button>
+            <button class="side-btn" onclick="openAdminTab('rezervasyonlar', this)">📅 Rezervasyon & Check-in</button>
+            <button class="side-btn" onclick="openAdminTab('personel', this)">👥 Personel & Vardiya</button>
+            <button class="side-btn" onclick="openAdminTab('crm', this)">📇 Müşteri CRM & Sadakat</button>
+            <button class="side-btn" onclick="openAdminTab('operasyon', this)">🧹 Kat Hizmetleri & Stok</button>
+            <button class="side-btn" onclick="openAdminTab('kampanya', this)">🏷 Kampanya & Kuponlar</button>
+            <button class="side-btn" onclick="openAdminTab('yorumlar', this)">⭐ Yorum Moderasyonu</button>
+            <button class="side-btn" onclick="openAdminTab('audit', this)">🛡 Denetim Kayıtları</button>
+            <hr style="border-color:rgba(255,255,255,0.1);">
+            <button class="side-btn" onclick="window.location.href='/'">🌐 Müşteri Sitesini Aç</button>
+        </aside>
+
+        <main class="admin-main">
+            <!-- 1. DASHBOARD & RAPORLAR -->
+            <section id="adm-dashboard" class="panel-sec active">
+                <div class="section-header">
+                    <h2>Operasyonel Özet & Finansal Raporlar</h2>
+                    <button class="btn-gold" onclick="raporCsvIndir()">⬇ Aylık Raporu Excel (CSV) İndir</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card"><span>Aylık Toplam Gelir</span><strong id="kGelir">-</strong></div>
+                    <div class="stat-card"><span>Aylık Rezervasyon</span><strong id="kRez">-</strong></div>
+                    <div class="stat-card"><span>Doluluk Oranı</span><strong id="kDoluluk">-</strong></div>
+                    <div class="stat-card"><span>Toplam Oda</span><strong id="kOda">-</strong></div>
+                </div>
+
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Aylık Gelir Sorgula (<code>sp_aylik_rapor</code>)</h3>
+                        <div class="inline-form" style="margin:0.8rem 0;">
+                            <input type="number" id="rYil" value="2026" style="width:100px;">
+                            <input type="number" id="rAy" value="12" min="1" max="12" style="width:80px;">
+                            <button class="btn-primary" onclick="aylikRaporYukle()">Hesapla</button>
+                        </div>
+                        <hr>
+                        <h4>Bugünkü Giriş / Çıkış Hareketleri</h4>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Rez</th><th>Misafir</th><th>Oda</th><th>Durum</th></tr></thead>
+                                <tbody id="bugunHareketBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Oda Temizlik & Durum Tablosu</h3>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead><tr><th>Oda</th><th>Kat</th><th>Tip</th><th>Durum</th></tr></thead>
+                                <tbody id="temizlikBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. ODA & GÖRSEL YÖNETİMİ -->
+            <section id="adm-odalar" class="panel-sec">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Yeni Oda Ekle</h3>
+                        <form onsubmit="odaEkle(event)" class="stack-form" style="margin-top:0.6rem;">
+                            <input type="text" id="oNo" placeholder="Oda Numarası (örn: 601)" required>
+                            <input type="number" id="oKat" placeholder="Kat (örn: 6)" required>
+                            <select id="oTip">
+                                <option value="1">1 - Standart</option>
+                                <option value="2">2 - Deluxe</option>
+                                <option value="3">3 - Suit</option>
+                            </select>
+                            <button type="submit" class="btn-gold">Oda Oluştur</button>
+                        </form>
+
+                        <hr>
+                        <h3>Odaya Kategorili Görsel Yükle (Max 5MB)</h3>
+                        <form onsubmit="gorselYukle(event)" class="stack-form" style="margin-top:0.6rem;">
+                            <label>Hedef Oda</label>
+                            <select id="gorselOdaSec"></select>
+                            <label>Görsel Kategorisi</label>
+                            <select id="gorselKategori">
+                                <option value="genel_gorunum">Genel Görünüm</option>
+                                <option value="yatak_odasi">Yatak Odası</option>
+                                <option value="banyo">Banyo</option>
+                                <option value="lavabo">Lavabo</option>
+                                <option value="balkon_manzara">Balkon & Manzara</option>
+                                <option value="giris">Oda Girişi</option>
+                            </select>
+                            <label>Görsel Dosyası (JPG, PNG, WEBP)</label>
+                            <input type="file" id="gorselDosya" accept="image/jpeg,image/png,image/webp" required>
+                            <button type="submit" class="btn-primary">Görseli Yükle</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Oda Durum & Özellik Yönetimi</h3>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead><tr><th>Oda</th><th>Tip</th><th>Durum</th><th>Durum Değiştir</th><th>Sil</th></tr></thead>
+                                <tbody id="admOdaBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. REZERVASYON & CHECK-IN / CHECK-OUT -->
+            <section id="adm-rezervasyonlar" class="panel-sec">
+                <div class="card">
+                    <div class="section-header">
+                        <h3>Tüm Rezervasyonlar & Check-in / Check-out</h3>
+                        <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="rezListesiYukle()">Yenile</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>Misafir</th><th>Oda</th><th>Giriş</th><th>Çıkış</th><th>Tutar</th><th>Durum</th><th>Operasyon</th></tr>
+                            </thead>
+                            <tbody id="admRezBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. PERSONEL YÖNETİMİ (PASİF YAPMA DESTEKLİ) -->
+            <section id="adm-personel" class="panel-sec">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Yeni Personel Kaydı</h3>
+                        <form onsubmit="personelKaydet(event)" class="stack-form" style="margin-top:0.6rem;">
+                            <input type="text" id="pAd" placeholder="Ad" required>
+                            <input type="text" id="pSoyad" placeholder="Soyad" required>
+                            <select id="pGorev">
+                                <option value="resepsiyon">Resepsiyon</option>
+                                <option value="temizlik">Temizlik / Kat Hizmetleri</option>
+                                <option value="teknik">Teknik Servis</option>
+                                <option value="mutfak">Mutfak</option>
+                                <option value="yonetici">Yönetici</option>
+                            </select>
+                            <input type="text" id="pTel" placeholder="Telefon (0555...)" required>
+                            <select id="pVardiya">
+                                <option value="08:00 - 16:00 (Gündüz)">08:00 - 16:00 (Gündüz)</option>
+                                <option value="16:00 - 00:00 (Akşam)">16:00 - 00:00 (Akşam)</option>
+                                <option value="00:00 - 08:00 (Gece)">00:00 - 08:00 (Gece)</option>
+                            </select>
+                            <input type="number" id="pMaas" value="30000" placeholder="Maaş (₺)" required>
+                            <button type="submit" class="btn-gold">Personeli Kaydet</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Personel Kadrosu (Pasif Yapma Korumalı)</h3>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead><tr><th>Ad Soyad</th><th>Görev</th><th>Vardiya</th><th>Maaş</th><th>Durum</th><th>İşlem</th></tr></thead>
+                                <tbody id="admPersonelBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. YORUM MODERASYONU -->
+            <section id="adm-yorumlar" class="panel-sec">
+                <div class="card">
+                    <h3>Misafir Yorumları & Yönetici Yanıtları</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Kullanıcı</th><th>Oda</th><th>Puan</th><th>Yorum & Yanıt</th><th>Görünürlük</th><th>İşlemler</th></tr></thead>
+                            <tbody id="admYorumBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. DENETİM KAYITLARI -->
+            <section id="adm-audit" class="panel-sec">
+                <div class="card">
+                    <div class="section-header">
+                        <h3>Sistem Denetim Kayıtları (Audit Logs)</h3>
+                        <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="auditYukle()">Yenile</button>
+                    </div>
+                    <div class="table-wrap max-h">
+                        <table>
+                            <thead><tr><th>ID</th><th>Kullanıcı</th><th>İşlem</th><th>Detay</th><th>Zaman</th></tr></thead>
+                            <tbody id="admAuditBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        
+            <!-- 7. MÜŞTERİ CRM -->
+            <section id="adm-crm" class="panel-sec">
+                <div class="card">
+                    <h3>Müşteri Kayıtları (CRM), Sadakat Puanı & Kara Liste</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>ID</th><th>Misafir</th><th>İletişim</th><th>Rez.</th><th>Sadakat</th><th>CRM Notu</th><th>Durum</th><th>İşlem</th></tr></thead>
+                            <tbody id="admCrmBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. KAT HİZMETLERİ, ARIZA & STOK -->
+            <section id="adm-operasyon" class="panel-sec">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Temizlik Görevi Ata</h3>
+                        <form onsubmit="temizlikAta(event)" class="stack-form" style="margin-top:0.5rem;">
+                            <input type="number" id="tOdaId" placeholder="Oda ID (örn: 1)" required>
+                            <input type="number" id="tPersId" placeholder="Personel ID (örn: 1)" required>
+                            <input type="text" id="tNot" placeholder="Temizlik notu">
+                            <button type="submit" class="btn-primary">Görevi Ata</button>
+                        </form>
+                        <hr>
+                        <h3>Arıza / Bakım Talebi Oluştur</h3>
+                        <form onsubmit="arizaOlustur(event)" class="stack-form" style="margin-top:0.5rem;">
+                            <input type="number" id="aOdaId" placeholder="Oda ID" required>
+                            <input type="text" id="aAcik" placeholder="Arıza açıklaması (örn: Klima bakımı)" required>
+                            <select id="aOnc"><option value="dusuk">Düşük</option><option value="orta" selected>Orta</option><option value="yuksek">Acil / Yüksek</option></select>
+                            <button type="submit" class="btn-warn btn-sm" style="padding:0.65rem;">Arıza Kaydı Aç</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Minibar & Otel Stok Takibi</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Ürün</th><th>Kategori</th><th>Mevcut</th><th>Kritik Eşik</th><th>Güncelle</th></tr></thead>
+                                <tbody id="admStokBody"></tbody>
+                            </table>
+                        </div>
+                        <hr>
+                        <h4>Aktif Temizlik & Arıza Kayıtları</h4>
+                        <div id="opLogBox" style="font-size:0.84rem;color:#334155;margin-top:0.5rem;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. KAMPANYA & KUPON YÖNETİMİ -->
+            <section id="adm-kampanya" class="panel-sec">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Yeni İndirim Kuponu Oluştur</h3>
+                        <form onsubmit="kampanyaOlustur(event)" class="stack-form" style="margin-top:0.5rem;">
+                            <input type="text" id="kKod" placeholder="Kupon Kodu (örn: KIS25)" required>
+                            <input type="text" id="kAcik" placeholder="Açıklama" required>
+                            <input type="number" id="kOran" placeholder="İndirim Yüzdesi (%)" min="1" max="90" required>
+                            <button type="submit" class="btn-gold">Kampanyayı Yayınla</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Aktif Kampanyalar</h3>
+                        <table>
+                            <thead><tr><th>Kod</th><th>Açıklama</th><th>İndirim</th><th>Durum</th></tr></thead>
+                            <tbody id="admKampanyaBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="/js/admin.js"></script>
+</body>
+</html>

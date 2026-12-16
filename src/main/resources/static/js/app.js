@@ -60,7 +60,7 @@ function renderAuthAndWorkspace() {
     }
 
     if (token && currentRole.toLowerCase().includes("yonetici")) {
-        switchMode("admin");
+        window.location.href = "/admin";
     } else {
         switchMode("guest");
     }
@@ -75,7 +75,7 @@ function switchMode(mode) {
         guestWs.classList.add("hidden");
         adminWs.classList.remove("hidden");
         navMenu.innerHTML = `
-            <button class="nav-btn active" onclick="switchMode('admin')">Yönetim Paneli</button>
+            <button class="nav-btn active" onclick="window.location.href='/admin'">Yönetim Paneli</button>
             <button class="nav-btn" onclick="switchMode('guest')">Otel Vitrini</button>
         `;
         aylikRaporGetir();
@@ -86,7 +86,7 @@ function switchMode(mode) {
         adminWs.classList.add("hidden");
         guestWs.classList.remove("hidden");
         const adminBtn = (token && currentRole.toLowerCase().includes("yonetici"))
-            ? `<button class="nav-btn" style="color:#d4af37;" onclick="switchMode('admin')">⚙ Yönetici Paneli</button>`
+            ? `<button class="nav-btn" style="color:#d4af37;" onclick="window.location.href='/admin'">⚙ Yönetici Paneli</button>`
             : "";
         navMenu.innerHTML = `
             <button class="nav-btn active" onclick="showGuestTab('odalar', this)">Odalarımız</button>

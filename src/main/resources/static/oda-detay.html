@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oda Detayı | Grand Aurelia Hotel</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .detail-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.75rem; margin-top: 1.5rem; }
+        @media (max-width: 920px) { .detail-grid { grid-template-columns: 1fr; } }
+
+        .cat-tabs { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+        .cat-btn {
+            background: #e2e8f0; border: none; padding: 0.45rem 0.85rem; border-radius: 999px;
+            font-size: 0.8rem; font-weight: 600; cursor: pointer; color: #334155;
+        }
+        .cat-btn.active { background: var(--navy); color: var(--gold); }
+
+        .main-photo-box {
+            position: relative; height: 400px; border-radius: 12px; overflow: hidden;
+            cursor: zoom-in; background: #0f172a;
+        }
+        .main-photo-box img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; }
+        .photo-caption {
+            position: absolute; bottom: 12px; left: 12px; background: rgba(11,19,43,0.82);
+            color: #fff; padding: 0.35rem 0.85rem; border-radius: 6px; font-size: 0.82rem;
+        }
+
+        .thumb-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
+        .thumb-item {
+            height: 68px; border-radius: 8px; overflow: hidden; cursor: pointer;
+            border: 2px solid transparent; opacity: 0.75; transition: 0.2s;
+        }
+        .thumb-item.active, .thumb-item:hover { border-color: var(--gold); opacity: 1; }
+        .thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+
+        .specs-bar {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.75rem; background: #f8fafc; padding: 1rem; border-radius: 10px;
+            border: 1px solid var(--border); margin: 1.25rem 0;
+        }
+        .spec-box span { display: block; font-size: 0.75rem; color: var(--muted); }
+        .spec-box strong { font-size: 0.95rem; color: var(--navy); }
+
+        /* Takvim Stilleri */
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 0.8rem; }
+        .cal-day-name { font-weight: 700; color: var(--muted); padding: 4px 0; }
+        .cal-cell { padding: 7px 2px; border-radius: 6px; background: #dcfce7; color: #166534; font-weight: 600; }
+        .cal-cell.busy { background: #fee2e2; color: #991b1b; text-decoration: line-through; }
+        .cal-cell.empty { background: transparent; }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300;
+            display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 1.5rem;
+        }
+        .lightbox img { max-width: 90vw; max-height: 78vh; border-radius: 10px; box-shadow: 0 0 30px rgba(0,0,0,0.6); }
+        .lb-controls { display: flex; gap: 1rem; margin-top: 1rem; align-items: center; color: #fff; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand" onclick="window.location.href='/'" style="cursor:pointer;">
+            <span class="brand-icon">◆</span>
+            <div>
+                <h1>GRAND AURELIA</h1>
+                <small>Luxury Resort & Hotel Management</small>
+            </div>
+        </div>
+        <div class="nav-center">
+            <button class="nav-btn" onclick="window.location.href='/'">← Tüm Odalara Dön</button>
+        </div>
+        <div class="auth-status" id="authStatus"></div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <main class="container">
+        <div class="section-header">
+            <div>
+                <h2 id="odaBaslik" style="color:var(--navy);">Oda Yükleniyor...</h2>
+                <p id="odaAltBaslik" class="subtitle"></p>
+            </div>
+            <span class="badge" id="odaPuanRozet">★ -</span>
+        </div>
+
+        <div class="detail-grid">
+            <!-- SOL KOLON: KATEGORİLİ GALERİ + BİLGİLER + YORUMLAR -->
+            <div>
+                <div class="card">
+                    <div class="cat-tabs" id="kategoriSekmeleri">
+                        <button class="cat-btn active" onclick="kategoriFiltrele('ALL', this)">Tümü</button>
+                        <button class="cat-btn" onclick="kategoriFiltrele('genel_gorunum', this)">Genel Görünüm</button>
+                        <button class="cat-btn" onclick="kategoriFiltrele('yatak_odasi', this)">Yatak Odası</button>
+                        <button class="cat-btn" onclick="kategoriFiltrele('banyo', this)">Banyo</button>
+                        <button class="cat-btn" onclick="kategoriFiltrele('lavabo', this)">Lavabo</button>
+                        <button class="cat-btn" onclick="kategoriFiltrele('balkon_manzara', this)">Balkon & Manzara</button>
+                        <button class="cat-btn" onclick="kategoriFiltrele('giris', this)">Giriş</button>
+                    </div>
+
+                    <div class="main-photo-box" onclick="lightboxAc()">
+                        <img id="anaGorsel" src="" alt="Oda Görseli">
+                        <div class="photo-caption" id="gorselEtiket">Büyütmek için tıklayın 🔍</div>
+                    </div>
+
+                    <div class="thumb-strip" id="kucukResimler"></div>
+
+                    <div class="specs-bar" id="odaOzellikKutusu"></div>
+
+                    <h4>Oda Açıklaması</h4>
+                    <p id="odaAciklama" style="color:#475569;font-size:0.92rem;margin:0.5rem 0 1.25rem;line-height:1.6;"></p>
+
+                    <h4>Oda Olanakları</h4>
+                    <div class="amenities" id="odaOlanakListesi" style="margin-top:0.6rem;"></div>
+                </div>
+
+                <!-- ODA YORUMLARI -->
+                <div class="card" style="margin-top:1.5rem;">
+                    <div class="section-header">
+                        <h3>Bu Oda Hakkındaki Misafir Yorumları</h3>
+                        <span class="badge" id="yorumSayisiRozet">0 Yorum</span>
+                    </div>
+                    <div id="odaYorumlariListesi" class="reviews-list"></div>
+                </div>
+            </div>
+
+            <!-- SAĞ KOLON: MÜSAİTLİK TAKVİMİ & REZERVASYON -->
+            <div>
+                <div class="card" style="position:sticky;top:85px;">
+                    <div class="section-header" style="margin-bottom:0.75rem;">
+                        <div>
+                            <span style="font-size:0.8rem;color:var(--muted);">Gecelik Başlangıç</span>
+                            <div class="price" id="gecelikFiyatYazi" style="font-size:1.5rem;">- ₺</div>
+                        </div>
+                        <span class="status-pill status-bos" id="odaDurumRozet">Müsait</span>
+                    </div>
+
+                    <hr>
+                    <div class="cal-header">
+                        <strong id="takvimAyBaslik" style="font-size:0.92rem;">Müsaitlik Takvimi</strong>
+                        <div>
+                            <button class="cat-btn" onclick="ayDegistir(-1)">‹</button>
+                            <button class="cat-btn" onclick="ayDegistir(1)">›</button>
+                        </div>
+                    </div>
+                    <div class="cal-grid" id="musaitlikTakvimi"></div>
+                    <div style="display:flex;gap:1rem;font-size:0.75rem;margin-top:0.6rem;color:var(--muted);">
+                        <span>🟢 Müsait Gün</span>
+                        <span>🔴 Dolu / Rezerve</span>
+                    </div>
+
+                    <hr>
+                    <form onsubmit="detaydanRezerveEt(event)" class="stack-form">
+                        <label>Giriş Tarihi</label>
+                        <input type="date" id="detayGiris" onchange="tutarHesapla()" required>
+                        <label>Çıkış Tarihi</label>
+                        <input type="date" id="detayCikis" onchange="tutarHesapla()" required>
+                        <label>Kişi Sayısı</label>
+                        <input type="number" id="detayKisi" value="2" min="1" max="6" required>
+
+                        <label>Ekstra Hizmetler (Opsiyonel)</label>
+                        <div id="ekHizmetSecimKutusu" style="display:flex;flex-direction:column;gap:6px;background:#f8fafc;padding:0.75rem;border-radius:8px;border:1px solid var(--border);font-size:0.84rem;"></div>
+
+                        <label>İndirim / Kampanya Kodu</label>
+                        <div style="display:flex;gap:6px;">
+                            <input type="text" id="kuponKoduInput" placeholder="Örn: HOSGELDIN10">
+                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);white-space:nowrap;" onclick="kuponUygula()">Uygula</button>
+                        </div>
+
+                        <label>Ödeme Yöntemi</label>
+                        <select id="odemeYontemiSec">
+                            <option value="kredi_karti">Online Kredi Kartı</option>
+                            <option value="kapora">%30 Kapora (Kalanı Otelde)</option>
+                            <option value="kapida_odeme">Otelde / Kapıda Ödeme</option>
+                        </select>
+
+                        <div class="summary-box" id="fiyatHesapKutusu">Tarih seçerek toplam tutarı görün.</div>
+                        <button type="submit" class="btn-gold" style="font-size:1rem;">Rezervasyon Yap</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- LIGHTBOX MODAL -->
+    <div id="lightboxModal" class="lightbox hidden" onclick="if(event.target===this) lightboxKapat()">
+        <img id="lbResim" src="" alt="Büyük Görsel">
+        <div class="lb-controls">
+            <button class="btn-outline" onclick="lbGez(-1)">← Önceki</button>
+            <span id="lbBilgi">1 / 1</span>
+            <button class="btn-outline" onclick="lbGez(1)">Sonraki →</button>
+            <button class="btn-danger" onclick="lightboxKapat()">Kapat ✕</button>
+        </div>
+    </div>
+
+    <script src="/js/oda-detay.js"></script>
+</body>
+</html>
