@@ -3,7 +3,7 @@ let currentUser = localStorage.getItem("jwt_user") || "";
 let currentRole = localStorage.getItem("jwt_role") || "";
 let tumOdalar = [];
 
-// Oda tipine ve ID'sine göre çeşitli yüksek kaliteli otel odası görselleri
+// Odaya ait özel görsel yoksa kullanılacak yedek görsel havuzu
 const ODA_GORSELLERI = {
     Standart: [
         "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",
@@ -23,8 +23,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const today = new Date();
     const out = new Date(today);
     out.setDate(out.getDate() + 2);
-    document.getElementById("girisTarihi").value = today.toISOString().split("T")[0];
-    document.getElementById("cikisTarihi").value = out.toISOString().split("T")[0];
+    const girisEl = document.getElementById("girisTarihi");
+    const cikisEl = document.getElementById("cikisTarihi");
+    if (girisEl) girisEl.value = today.toISOString().split("T")[0];
+    if (cikisEl) cikisEl.value = out.toISOString().split("T")[0];
 
     renderAuthAndWorkspace();
     odalarGetir();
@@ -33,6 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function showToast(msg, isError = false) {
     const t = document.getElementById("toast");
+    if (!t) return alert(msg);
     t.textContent = msg;
     t.style.borderLeftColor = isError ? "#dc2626" : "#d4af37";
     t.classList.remove("hidden");
@@ -44,19 +47,19 @@ function showToast(msg, isError = false) {
 // ============================================================
 function renderAuthAndWorkspace() {
     const authBox = document.getElementById("authStatus");
-    const navMenu = document.getElementById("navMenu");
-
-    if (token) {
-        const rolEtiket = currentRole.toLowerCase().includes("yonetici") ? "Yönetici" : "Misafir";
-        authBox.innerHTML = `
-            <span style="margin-right:10px;color:#d4af37;font-size:0.88rem;">● ${currentUser} (${rolEtiket})</span>
-            <button class="btn-outline" onclick="logout()">Çıkış Yap</button>
-        `;
-    } else {
-        authBox.innerHTML = `
-            <button class="btn-outline" onclick="openAuthModal('login')">Giriş Yap</button>
-            <button class="btn-gold" style="margin-left:6px;padding:0.5rem 1rem;" onclick="openAuthModal('register')">Kayıt Ol</button>
-        `;
+    if (authBox) {
+        if (token) {
+            const rolEtiket = currentRole.toLowerCase().includes("yonetici") ? "Yönetici" : "Misafir";
+            authBox.innerHTML = `
+                <span style="margin-right:10px;color:#d4af37;font-size:0.88rem;">● ${currentUser} (${rolEtiket})</span>
+                <button class="btn-outline" onclick="logout()">Çıkış Yap</button>
+            `;
+        } else {
+            authBox.innerHTML = `
+                <button class="btn-outline" onclick="openAuthModal('login')">Giriş Yap</button>
+                <button class="btn-gold" style="margin-left:6px;padding:0.5rem 1rem;" onclick="openAuthModal('register')">Kayıt Ol</button>
+            `;
+        }
     }
 
     if (token && currentRole.toLowerCase().includes("yonetici")) {
@@ -70,6 +73,7 @@ function switchMode(mode) {
     const guestWs = document.getElementById("guestWorkspace");
     const adminWs = document.getElementById("adminWorkspace");
     const navMenu = document.getElementById("navMenu");
+    if (!guestWs || !adminWs || !navMenu) return;
 
     if (mode === "admin") {
         guestWs.classList.add("hidden");
@@ -100,7 +104,8 @@ function switchMode(mode) {
 function showGuestTab(tab, btn) {
     document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById("guest-tab-" + tab).classList.add("active");
+    const target = document.getElementById("guest-tab-" + tab);
+    if (target) target.classList.add("active");
     if (btn) btn.classList.add("active");
 
     if (tab === "rezervasyonlar" && token) misafirRezervasyonlariGetir();
@@ -110,7 +115,8 @@ function showGuestTab(tab, btn) {
 function showAdminSub(sub, btn) {
     document.querySelectorAll(".admin-sub").forEach(v => v.classList.remove("active"));
     document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById("admin-sub-" + sub).classList.add("active");
+    const target = document.getElementById("admin-sub-" + sub);
+    if (target) target.classList.add("active");
     if (btn) btn.classList.add("active");
 }
 
@@ -163,7 +169,13 @@ async function loginYap(e) {
         localStorage.setItem("jwt_token", token);
         localStorage.setItem("jwt_user", currentUser);
         localStorage.setItem("jwt_role", currentRole);
-        if (data.misafirId) { localStorage.setItem("jwt_misafir_id", data.misafirId); document.getElementById("modalMisafirId").value = data.misafirId; document.getElementById("guestMisafirId").value = data.misafirId; }
+        if (data.misafirId) {
+            localStorage.setItem("jwt_misafir_id", data.misafirId);
+            const modalMis = document.getElementById("modalMisafirId");
+            const guestMis = document.getElementById("guestMisafirId");
+            if (modalMis) modalMis.value = data.misafirId;
+            if (guestMis) guestMis.value = data.misafirId;
+        }
 
         closeAuthModal();
         renderAuthAndWorkspace();
@@ -178,7 +190,6 @@ async function registerYap(e) {
     const kullaniciAdi = document.getElementById("regUser").value.trim();
     const sifre = document.getElementById("regPass").value;
     const rol = document.getElementById("regRol").value;
-    const misafirId = null;
 
     try {
         const res = await fetch("/api/auth/register", {
@@ -188,7 +199,7 @@ async function registerYap(e) {
                 kullaniciAdi,
                 sifre,
                 rol,
-                misafirId: rol === "misafir" ? misafirId : null
+                misafirId: null
             })
         });
         const data = await res.json();
@@ -201,7 +212,13 @@ async function registerYap(e) {
         localStorage.setItem("jwt_token", token);
         localStorage.setItem("jwt_user", currentUser);
         localStorage.setItem("jwt_role", currentRole);
-        if (data.misafirId) { localStorage.setItem("jwt_misafir_id", data.misafirId); document.getElementById("modalMisafirId").value = data.misafirId; document.getElementById("guestMisafirId").value = data.misafirId; }
+        if (data.misafirId) {
+            localStorage.setItem("jwt_misafir_id", data.misafirId);
+            const modalMis = document.getElementById("modalMisafirId");
+            const guestMis = document.getElementById("guestMisafirId");
+            if (modalMis) modalMis.value = data.misafirId;
+            if (guestMis) guestMis.value = data.misafirId;
+        }
 
         closeAuthModal();
         renderAuthAndWorkspace();
@@ -226,8 +243,10 @@ function logout() {
 async function odalarGetir() {
     try {
         const res = await fetch("/api/odalar");
+        if (!res.ok) throw new Error("Odalar alınamadı.");
         tumOdalar = await res.json();
-        document.getElementById("statOdaSayisi").textContent = tumOdalar.length;
+        const statEl = document.getElementById("statOdaSayisi");
+        if (statEl) statEl.textContent = tumOdalar.length;
         odalarFiltrele();
         adminOdalariRender();
     } catch (err) {
@@ -235,30 +254,39 @@ async function odalarGetir() {
     }
 }
 
-function odalarFiltrele() {
-    const tipFiltre = document.getElementById("filtreOdaTipi").value;
-    const durumFiltre = document.getElementById("filtreDurum").value;
+function odaDetayinaGit(odaId) {
+    window.location.href = `/oda-detay.html?id=${odaId}`;
+}
 
-    const filtreli = tumOdalar.filter(o => {
+function odalarFiltrele() {
+    const tipFiltre = document.getElementById("filtreOdaTipi")?.value || "ALL";
+    const durumFiltre = document.getElementById("filtreDurum")?.value || "ALL";
+
+    const filtreli = (Array.isArray(tumOdalar) ? tumOdalar : []).filter(o => {
         const tipAd = o.odaTipi ? o.odaTipi.tipAdi : "Standart";
         const tipUygun = tipFiltre === "ALL" || tipAd.toLowerCase().includes(tipFiltre.toLowerCase());
         const durumUygun = durumFiltre === "ALL" || o.durum === durumFiltre;
         return tipUygun && durumUygun;
     });
 
-    document.getElementById("odaSayisiBadge").textContent = filtreli.length + " Oda Listeleniyor";
+    const badge = document.getElementById("odaSayisiBadge");
+    if (badge) badge.textContent = filtreli.length + " Oda Listeleniyor";
     const grid = document.getElementById("roomsGrid");
+    if (!grid) return;
 
     grid.innerHTML = filtreli.map(o => {
         const tip = o.odaTipi ? o.odaTipi.tipAdi : "Standart";
         const fiyat = o.odaTipi ? o.odaTipi.temelFiyat : 1500;
         const kapasite = o.odaTipi ? o.odaTipi.kapasite : 2;
         const gorselHavuzu = ODA_GORSELLERI[tip] || ODA_GORSELLERI.Standart;
-        const imgUrl = gorselHavuzu[o.id % gorselHavuzu.length];
+        const ozelGorsel = (Array.isArray(o.gorseller) && o.gorseller.length > 0 && o.gorseller[0].url)
+            ? o.gorseller[0].url
+            : (o.kapakGorselUrl || o.gorselUrl || "");
+        const imgUrl = ozelGorsel || gorselHavuzu[o.id % gorselHavuzu.length];
         const bosMu = o.durum === "bos";
 
         return `
-        <div class="room-card">
+        <div class="room-card" style="cursor:pointer;" onclick="odaDetayinaGit(${o.id})">
             <div class="room-img-wrap">
                 <img src="${imgUrl}" alt="Oda ${o.odaNumarasi}">
                 <span class="room-badge ${bosMu ? 'status-bos' : 'status-dolu'}">
@@ -272,7 +300,7 @@ function odalarFiltrele() {
                         <small style="color:#64748b;">${o.kat}. Kat</small>
                     </div>
                     <p style="color:#64748b;font-size:0.84rem;margin:6px 0;">
-                        ${o.odaTipi?.aciklama || 'Modern tasarımlı, konforlu ve ferah otel odası.'}
+                        ${o.aciklama || o.odaTipi?.aciklama || 'Modern tasarımlı, konforlu ve ferah otel odası.'}
                     </p>
                     <div class="amenities">
                         <span class="amenity-tag">Maks. ${kapasite} Kişi</span>
@@ -280,11 +308,16 @@ function odalarFiltrele() {
                         <span class="amenity-tag">Kahvaltı Dahil</span>
                     </div>
                 </div>
-                <div class="room-footer">
+                <div class="room-footer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                     <span class="price">${fiyat} ₺ <small style="font-weight:400;font-size:0.75rem;">/ gece</small></span>
-                    <button class="btn-gold" style="padding:0.5rem 1rem;" onclick="rezModalAc(${o.id}, '${o.odaNumarasi}', '${tip}', ${fiyat})">
-                        Rezerve Et
-                    </button>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn-outline" style="padding:0.45rem 0.8rem;" onclick="event.stopPropagation(); odaDetayinaGit(${o.id})">
+                            Detaylar
+                        </button>
+                        <button type="button" class="btn-gold" style="padding:0.45rem 0.9rem;" onclick="event.stopPropagation(); rezModalAc(${o.id}, '${o.odaNumarasi}', '${tip}', ${fiyat})">
+                            Rezerve Et
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>`;
@@ -355,7 +388,7 @@ async function misafirRezervasyonlariGetir() {
         const list = await res.json();
         const tbody = document.getElementById("rezTableBody");
 
-        if (!list.length) {
+        if (!Array.isArray(list) || !list.length) {
             tbody.innerHTML = `<tr><td colspan="8" class="muted">Bu misafire ait rezervasyon bulunamadı.</td></tr>`;
             return;
         }
@@ -402,16 +435,23 @@ async function rezervasyonIptal(id) {
 async function degerlendirmeleriGetir() {
     try {
         const res = await fetch("/api/degerlendirmeler");
-        const list = await res.json();
         const container = document.getElementById("yorumlarListesi");
+        if (!container) return;
 
-        if (!list.length) {
+        if (!res.ok) {
+            container.innerHTML = `<p class="muted">Değerlendirmeler şu an yüklenemiyor.</p>`;
+            return;
+        }
+
+        const list = await res.json();
+        if (!Array.isArray(list) || !list.length) {
             container.innerHTML = `<p class="muted">Henüz değerlendirme yapılmamış.</p>`;
             return;
         }
 
         const ort = (list.reduce((acc, item) => acc + item.puan, 0) / list.length).toFixed(1);
-        document.getElementById("ortalamaPuanBadge").textContent = `★ ${ort} / 5.0 (${list.length} Yorum)`;
+        const badge = document.getElementById("ortalamaPuanBadge");
+        if (badge) badge.textContent = `★ ${ort} / 5.0 (${list.length} Yorum)`;
 
         container.innerHTML = list.map(y => `
             <div class="review-item">

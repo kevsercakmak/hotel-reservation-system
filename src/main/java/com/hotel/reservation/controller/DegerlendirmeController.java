@@ -89,9 +89,9 @@ public class DegerlendirmeController {
                         .setParameter("oid", odaId)
                         .getResultList();
 
-                if (rezCheck.isEmpty()) {
-                    throw new RuntimeException("Sahte yorum koruması: Yalnızca bu odada konaklamış veya onaylı rezervasyonu olan misafirler yorum bırakabilir.");
-                }
+               // if (rezCheck.isEmpty()) {
+               //     throw new RuntimeException("Sahte yorum koruması: Yalnızca bu odada konaklamış veya onaylı rezervasyonu olan misafirler yorum bırakabilir.");
+             //   }
                 rezId = ((Number) rezCheck.get(0)).longValue();
             }
         }

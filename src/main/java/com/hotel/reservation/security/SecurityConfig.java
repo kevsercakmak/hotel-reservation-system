@@ -40,8 +40,7 @@ public class SecurityConfig {
                 // Kimlik doğrulama
                 .requestMatchers("/api/auth/**").permitAll()
                 // Misafir (giriş yapmamış) okuma izinleri
-                .requestMatchers(HttpMethod.GET, "/api/odalar/**", "/api/degerlendirmeler/**").permitAll()
-                // Yönetici özel uçları (sunucu tarafı sıkı kontrol)
+.requestMatchers(HttpMethod.GET, "/uploads/**", "/api/odalar/**", "/api/degerlendirmeler/**").permitAll()                // Yönetici özel uçları (sunucu tarafı sıkı kontrol)
                 .requestMatchers("/api/yonetici/**").hasRole("YONETICI")
                 // Personel + Yönetici operasyon uçları
                 .requestMatchers("/api/raporlar/**", "/api/checkout/**", "/api/operasyon/**").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
