@@ -27,7 +27,7 @@ Spring Boot, PostgreSQL ve modern web arayüzü (HTML5 / CSS3 / Vanilla JS) kull
 
 | Katman | Teknoloji |
 | :--- | :--- |
-| **Backend** | Java 17+, Spring Boot, Spring Security (JWT), Spring Data JPA |
+| **Backend** | Java 25+, Spring Boot, Spring Security (JWT), Spring Data JPA |
 | **Veritabanı** | PostgreSQL (Views, Stored Procedures, Triggers, Check Constraints) |
 | **Frontend** | HTML5, CSS3 (Responsive Grid/Flexbox), Vanilla JavaScript (Fetch API) |
 | **API Dokümantasyonu** | OpenAPI / Swagger UI |
