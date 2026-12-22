@@ -5,18 +5,9 @@ let tumOdalar = [];
 
 // Odaya ait özel görsel yoksa kullanılacak yedek görsel havuzu
 const ODA_GORSELLERI = {
-    Standart: [
-        "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1595576508898-0ad5c879a061?auto=format&fit=crop&w=800&q=80"
-    ],
-    Deluxe: [
-        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
-    ],
-    Suit: [
-        "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80"
-    ]
+    Standart: [],
+    Deluxe: [],
+    Suit: []
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -49,10 +40,19 @@ function renderAuthAndWorkspace() {
     const authBox = document.getElementById("authStatus");
     if (authBox) {
         if (token) {
-            const rolEtiket = currentRole.toLowerCase().includes("yonetici") ? "Yönetici" : "Misafir";
+            const rolLower = currentRole.toLowerCase();
+            const rolEtiket = rolLower.includes("yonetici")
+                ? "Yönetici"
+                : (rolLower.includes("resepsiyon") || rolLower.includes("personel"))
+                    ? "Ön Büro Personeli"
+                    : "Misafir";
+
             authBox.innerHTML = `
-                <span style="margin-right:10px;color:#d4af37;font-size:0.88rem;">● ${currentUser} (${rolEtiket})</span>
-                <button class="btn-outline" onclick="logout()">Çıkış Yap</button>
+                <div style="margin-bottom:8px;">
+                    <div style="font-size:0.84rem;color:#ffffff;font-weight:600;">${currentUser}</div>
+                    <span style="font-size:0.72rem;color:#d4af37;display:block;">${rolEtiket}</span>
+                </div>
+                <button class="btn-outline" style="width:100%;padding:0.45rem;border-radius:6px;" onclick="logout()">Çıkış Yap</button>
             `;
         } else {
             authBox.innerHTML = `
@@ -62,8 +62,11 @@ function renderAuthAndWorkspace() {
         }
     }
 
-    if (token && currentRole.toLowerCase().includes("yonetici")) {
+   const rol = currentRole.toLowerCase();
+    if (token && (rol.includes("yonetici") || rol.includes("admin"))) {
         window.location.href = "/admin";
+    } else if (token && (rol.includes("resepsiyon") || rol.includes("personel"))) {
+        window.location.href = "/resepsiyon.html";
     } else {
         switchMode("guest");
     }
@@ -92,10 +95,11 @@ function switchMode(mode) {
         const adminBtn = (token && currentRole.toLowerCase().includes("yonetici"))
             ? `<button class="nav-btn" style="color:#d4af37;" onclick="window.location.href='/admin'">⚙ Yönetici Paneli</button>`
             : "";
-        navMenu.innerHTML = `
-            <button class="nav-btn active" onclick="showGuestTab('odalar', this)">Odalarımız</button>
+       navMenu.innerHTML = `
+            <button class="nav-btn active" onclick="showGuestTab('anasayfa', this)">Ana Sayfa</button>
+            <button class="nav-btn" onclick="showGuestTab('odalar', this)">Odalarımız</button>
             <button class="nav-btn" onclick="showGuestTab('rezervasyonlar', this)">Rezervasyonlarım</button>
-            <button class="nav-btn" onclick="showGuestTab('yorumlar', this)">Puan & Yorumlar</button>
+            <button class="nav-btn" onclick="showGuestTab('yorumlar', this)">Puan &amp; Yorumlar</button>
             ${adminBtn}
         `;
     }
@@ -107,6 +111,9 @@ function showGuestTab(tab, btn) {
     const target = document.getElementById("guest-tab-" + tab);
     if (target) target.classList.add("active");
     if (btn) btn.classList.add("active");
+
+    const hero = document.querySelector(".hero-banner");
+    if (hero) hero.style.display = (tab === "odalar") ? "" : "none";
 
     if (tab === "rezervasyonlar" && token) misafirRezervasyonlariGetir();
     if (tab === "yorumlar") degerlendirmeleriGetir();
@@ -667,4 +674,138 @@ async function personelSil(id) {
     } catch (err) {
         showToast(err.message, true);
     }
+
+}function galeriKaydir(yon) {
+    const slider = document.getElementById("otelSlider");
+    if (!slider) return;
+    slider.scrollBy({ left: yon * (slider.clientWidth * 0.75), behavior: "smooth" });
+}
+// ===== ANA SAYFA SLIDER (Otomatik + Ok + Kaydırma) =====
+let aktifSlide = 0;
+let slideTimer = null;
+
+function initHeroSlider() {
+    const slider = document.getElementById("heroFullSlider");
+    const slides = document.querySelectorAll("#heroFullSlider .hero-slide");
+    const dotsBox = document.getElementById("heroDots");
+    if (!slider || !slides.length || !dotsBox) return;
+
+    dotsBox.innerHTML = "";
+    slides.forEach((_, idx) => {
+        const dot = document.createElement("button");
+        dot.className = "hero-dot" + (idx === 0 ? " active" : "");
+        dot.onclick = () => {
+            slideGoster(idx);
+            otomatikSlideSifirla();
+        };
+        dotsBox.appendChild(dot);
+    });
+
+    // Fareyle (desktop) veya parmakla (mobil/trackpad) sürükleyip değiştirme
+    let startX = 0;
+    let isDragging = false;
+
+    slider.addEventListener("mousedown", (e) => {
+        startX = e.clientX;
+        isDragging = true;
+    });
+    slider.addEventListener("mouseup", (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const diff = e.clientX - startX;
+        if (Math.abs(diff) > 50) slideDegistir(diff < 0 ? 1 : -1);
+    });
+    slider.addEventListener("mouseleave", () => { isDragging = false; });
+
+    slider.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    slider.addEventListener("touchend", (e) => {
+        const diff = e.changedTouches[0].clientX - startX;
+        if (Math.abs(diff) > 50) slideDegistir(diff < 0 ? 1 : -1);
+    }, { passive: true });
+
+    otomatikSlideSifirla();
+}
+
+function otomatikSlideSifirla() {
+    if (slideTimer) clearInterval(slideTimer);
+    const slides = document.querySelectorAll("#heroFullSlider .hero-slide");
+    if (!slides.length) return;
+    slideTimer = setInterval(() => slideGoster((aktifSlide + 1) % slides.length), 5000);
+}
+
+function slideDegistir(yon) {
+    const slides = document.querySelectorAll("#heroFullSlider .hero-slide");
+    if (!slides.length) return;
+    const yeniIndex = (aktifSlide + yon + slides.length) % slides.length;
+    slideGoster(yeniIndex);
+    otomatikSlideSifirla();
+}
+
+function slideGoster(index) {
+    const slides = document.querySelectorAll("#heroFullSlider .hero-slide");
+    const dots = document.querySelectorAll("#heroDots .hero-dot");
+    slides.forEach((s, i) => s.classList.toggle("active", i === index));
+    dots.forEach((d, i) => d.classList.toggle("active", i === index));
+    aktifSlide = index;
+}
+
+function anaSayfadanOdaAra() {
+    const g = document.getElementById("homeGiris")?.value;
+    const c = document.getElementById("homeCikis")?.value;
+    const t = document.getElementById("homeOdaTipi")?.value;
+
+    if (g && document.getElementById("girisTarihi")) document.getElementById("girisTarihi").value = g;
+    if (c && document.getElementById("cikisTarihi")) document.getElementById("cikisTarihi").value = c;
+    if (t && document.getElementById("filtreOdaTipi")) document.getElementById("filtreOdaTipi").value = t;
+
+    const odalarBtn = document.querySelector("#navMenu .nav-btn:nth-child(2)");
+    if (typeof showGuestTab === "function") showGuestTab("odalar", odalarBtn);
+    if (typeof odalarGetir === "function") odalarGetir();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const today = new Date();
+    const out = new Date(today);
+    out.setDate(today.getDate() + 2);
+    const hg = document.getElementById("homeGiris");
+    const hc = document.getElementById("homeCikis");
+    if (hg) hg.value = today.toISOString().split("T")[0];
+    if (hc) hc.value = out.toISOString().split("T")[0];
+    initHeroSlider();
+});
+
+const DENEYIM_DETAYLARI = {
+    restoran: {
+        title: "Restoran & Kafe",
+        img: "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (4).jpeg",
+        desc: "Güne zengin açık büfe kahvaltıyla başlayabileceğiniz ana restoranımız, öğle ve akşam yemeklerinde taze yerel ve uluslararası lezzetler sunar. Gün boyu açık kafe & teras alanımızda özel kahve ve tatlı çeşitlerimiz sizi bekliyor.",
+        info: "<strong>Kahvaltı:</strong> 07:00 – 10:30<br><strong>Akşam Yemeği:</strong> 19:00 – 22:30<br><strong>Kafe & Bar:</strong> 08:00 – 00:00<br><strong>Konum:</strong> Bahçe Katı & Deniz Terası"
+    },
+    spa: {
+        title: "Spa & Masaj Merkezi",
+        img: "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (6).jpeg",
+        desc: "Günün yorgunluğunu geride bırakabileceğiniz spa merkezimizde ısıtmalı kapalı havuz, sauna, buhar odası ve profesyonel terapistler eşliğinde masaj odaları bulunmaktadır.",
+        info: "<strong>Çalışma Saatleri:</strong> 09:00 – 21:00<br><strong>Hizmetler:</strong> İsveç & Aromaterapi Masajı, Sauna, Buhar Odası<br><strong>Not:</strong> Masaj randevularınızı resepsiyondan oluşturabilirsiniz."
+    },
+    havuz: {
+        title: "Havuz & Dinlenme Alanı",
+        img: "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (2).jpeg",
+        desc: "Panoramik manzaralı havuzumuz, şezlong alanlarımız ve ferah oturma salonumuzla hem yaz tatilinin hem de şehirden uzak huzurlu bir molanın tadını çıkarabilirsiniz.",
+        info: "<strong>Havuz Saatleri:</strong> 08:00 – 20:00<br><strong>Oturma Alanı:</strong> 24 Saat Açık<br><strong>Olanaklar:</strong> Ücretsiz havlu hizmeti, şezlong & şemsiye, içecek servisi"
+    }
+};
+
+function deneyimDetayAc(tip) {
+    const d = DENEYIM_DETAYLARI[tip];
+    if (!d) return;
+    document.getElementById("dmImg").src = d.img;
+    document.getElementById("dmImg").alt = d.title;
+    document.getElementById("dmTitle").textContent = d.title;
+    document.getElementById("dmDesc").textContent = d.desc;
+    document.getElementById("dmInfo").innerHTML = d.info;
+    document.getElementById("deneyimModal").classList.remove("hidden");
+}
+
+function deneyimDetayKapat() {
+    document.getElementById("deneyimModal").classList.add("hidden");
 }

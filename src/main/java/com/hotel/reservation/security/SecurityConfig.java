@@ -34,16 +34,17 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Statik kaynaklar ve sayfa yönlendirmeleri
-                .requestMatchers("/", "/index.html", "/admin", "/admin.html", "/odalar/*", "/oda-detay.html", "/css/**", "/js/**", "/uploads/**", "/favicon.ico").permitAll()
+               // Statik kaynaklar ve sayfa yönlendirmeleri
+                .requestMatchers("/", "/index.html", "/admin", "/admin.html", "/resepsiyon", "/resepsiyon.html", "/odalar/*", "/oda-detay.html", "/css/**", "/js/**", "/images/**", "/uploads/**", "/favicon.ico").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
                 // Kimlik doğrulama
                 .requestMatchers("/api/auth/**").permitAll()
                 // Misafir (giriş yapmamış) okuma izinleri
-.requestMatchers(HttpMethod.GET, "/uploads/**", "/api/odalar/**", "/api/degerlendirmeler/**").permitAll()                // Yönetici özel uçları (sunucu tarafı sıkı kontrol)
+                .requestMatchers(HttpMethod.GET, "/uploads/**", "/api/odalar/**", "/api/degerlendirmeler/**").permitAll()
+                // Yönetici özel uçları (sunucu tarafı sıkı kontrol)
                 .requestMatchers("/api/yonetici/**").hasRole("YONETICI")
-                // Personel + Yönetici operasyon uçları
-                .requestMatchers("/api/raporlar/**", "/api/checkout/**", "/api/operasyon/**").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
+                // Personel + Resepsiyon + Yönetici operasyon uçları
+                .requestMatchers("/api/raporlar/**", "/api/checkout/**", "/api/operasyon/**", "/api/resepsiyon/**").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
                 // Diğer tüm işlemler için giriş zorunlu
                 .anyRequest().authenticated()
             )

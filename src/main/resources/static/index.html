@@ -6,66 +6,129 @@
     <title>Grand Aurelia Hotel | Konaklama & Yönetim Platformu</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
+
+
 <body>
-    <header class="navbar">
-        <div class="brand" onclick="switchMode('guest')" style="cursor:pointer;">
-            <span class="brand-icon">◆</span>
-            <div>
-                <h1>GRAND AURELIA</h1>
-                <small>Luxury Resort & Hotel Management</small>
-            </div>
-        </div>
-
-        <div class="nav-center" id="navMenu">
-            <!-- JS ile role göre dinamik doldurulacak -->
-        </div>
-
-        <div class="auth-status" id="authStatus"></div>
-    </header>
-
     <div id="toast" class="toast hidden"></div>
+
+    <div class="guest-layout">
+        <!-- SOL MENÜ (MİSAFİR SIDEBAR) -->
+        <aside class="guest-sidebar">
+            <div class="gsb-brand" onclick="switchMode('guest')">
+                <span class="brand-icon">◆</span>
+                <div>
+                    <h1>GRAND AURELIA</h1>
+                    <small>Luxury Resort &amp; Hotel</small>
+                </div>
+            </div>
+
+            <div class="gsb-section">Menü</div>
+            <div id="navMenu">
+                <!-- JS ile role göre dinamik doldurulacak -->
+            </div>
+
+            <div class="gsb-footer">
+                <div class="auth-status" id="authStatus"></div>
+            </div>
+        </aside>
+
+        <!-- SAĞ ANA ALAN -->
+        <div class="guest-main">
 
     <!-- ========================================================= -->
     <!-- 1. KULLANICI (MİSAFİR) DÜNYASI                            -->
     <!-- ========================================================= -->
     <div id="guestWorkspace">
-        <section class="hero-banner">
-            <div class="hero-overlay">
-                <span class="hero-tag">★ 4.9 / 5.0 Misafir Memnuniyeti • Deniz & Şehir Manzaralı Odalar</span>
-                <h2>Eşsiz Bir Konaklama Deneyimine Hoş Geldiniz</h2>
-                <p>Size özel tasarlanmış Standart, Deluxe ve Suit odalarımızı keşfedin, saniyeler içinde rezervasyonunuzu tamamlayın.</p>
-
-                <div class="search-widget">
-                    <div class="widget-field">
-                        <label>Giriş Tarihi</label>
-                        <input type="date" id="girisTarihi">
-                    </div>
-                    <div class="widget-field">
-                        <label>Çıkış Tarihi</label>
-                        <input type="date" id="cikisTarihi">
-                    </div>
-                    <div class="widget-field">
-                        <label>Oda Tipi</label>
-                        <select id="filtreOdaTipi" onchange="odalarFiltrele()">
-                            <option value="ALL">Tüm Oda Tipleri</option>
-                            <option value="Standart">Standart Oda</option>
-                            <option value="Deluxe">Deluxe Oda</option>
-                            <option value="Suit">Suit Oda</option>
-                        </select>
-                    </div>
-                    <div class="widget-field">
-                        <label>Sadece Müsaitler</label>
-                        <select id="filtreDurum" onchange="odalarFiltrele()">
-                            <option value="ALL">Tüm Odalar</option>
-                            <option value="bos">Sadece Müsait (Boş)</option>
-                        </select>
-                    </div>
-                    <button class="btn-gold" onclick="odalarGetir()">Odaları Ara</button>
-                </div>
-            </div>
-        </section>
 
         <main class="container">
+           <!-- SEKME 0: ANA SAYFA (VARSAYILAN) -->
+            <section id="guest-tab-anasayfa" class="sub-view active" style="padding:0;">
+                <!-- 1. TAM EKRAN SLIDER (2. Görsel Tarzı) -->
+                <div class="hero-full-slider" id="heroFullSlider">
+                    <img class="hero-slide active" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29.jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (1).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (2).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (3).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (4).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (5).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (6).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (7).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (8).jpeg" alt="Grand Aurelia">
+                    <img class="hero-slide" src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (9).jpeg" alt="Grand Aurelia">
+
+                    <div class="hero-overlay"></div>
+
+                    <div class="hero-bottom-left">
+                        <h1 class="hero-title-serif">Grand Aurelia Hotel</h1>
+                        <a href="#homeFilterBar" class="hero-down-arrow" title="Aşağı Kaydır">&#8595;</a>
+                    </div>
+
+                    <button type="button" class="hero-nav-btn prev" onclick="slideDegistir(-1)" aria-label="Önceki">&#10094;</button>
+                    <button type="button" class="hero-nav-btn next" onclick="slideDegistir(1)" aria-label="Sonraki">&#10095;</button>
+
+                    <div class="hero-dots" id="heroDots"></div>
+                </div>
+
+                <!-- 2. YATAY LACİVERT FİLTRELEME ŞERİDİ -->
+                <div class="home-filter-bar" id="homeFilterBar">
+                    <div class="hf-label">
+                        <strong>Online Rezervasyon</strong>
+                        <small>En iyi fiyat garantisi</small>
+                    </div>
+                    <div class="hf-field">
+                        <label>Giriş Tarihi</label>
+                        <input type="date" id="homeGiris">
+                    </div>
+                    <div class="hf-field">
+                        <label>Çıkış Tarihi</label>
+                        <input type="date" id="homeCikis">
+                    </div>
+                    <div class="hf-field">
+                        <label>Oda Tipi</label>
+                        <select id="homeOdaTipi">
+                            <option value="ALL">Tüm Oda Tipleri</option>
+                            <option value="Standart">Standart / Tek–Çift Kişilik Oda</option>
+                            <option value="Superior">Superior / Deluxe Oda</option>
+                            <option value="Aile">Aile / Üç–Dört Kişilik Oda</option>
+                            <option value="Suite">Junior Suite / Suite / Kral Dairesi</option>
+                            <option value="Engelli">Engelli Odası</option>
+                        </select>
+                    </div>
+                    <button type="button" class="hf-btn" onclick="anaSayfadanOdaAra()">ODA BUL</button>
+                </div>
+
+                <!-- 3. OTEL HAKKINDA & OLANAKLAR (3. Görsel — Lavandula Tarzı Kartlar) -->
+                <div class="home-features-section">
+                    <h2 class="features-heading">GRAND AURELIA DENEYİMİ</h2>
+                    <div class="features-grid">
+                        <article class="feature-card">
+                            <div class="feature-img-wrap">
+                                <img src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (4).jpeg" alt="Restoran & Kafe">
+                            </div>
+                            <p>Güne zengin açık büfe kahvaltıyla başlayabileceğiniz restoranımız ve gün boyu hizmet veren kafemizle seçkin lezzetler sunuyoruz.</p>
+                            <button class="feature-arrow-btn" type="button" onclick="deneyimDetayAc('restoran')">&#8250;</button>                        </article>
+
+                        <article class="feature-card">
+                            <div class="feature-img-wrap">
+                                <img src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (6).jpeg" alt="Spa & Masaj">
+                            </div>
+                            <p>Günün yorgunluğunu atabileceğiniz spa merkezimiz, masaj odalarımız ve sakin dinlenme alanlarımızla tam bir yenilenme deneyimi sizi bekliyor.</p>
+                            <button class="feature-arrow-btn" type="button" onclick="deneyimDetayAc('spa')">&#8250;</button>
+                        </article>
+
+                        <article class="feature-card">
+                            <div class="feature-img-wrap">
+                                <img src="/images/otel/Gemini_Generated_Image_3de41ba31445af29 (2).jpeg" alt="Havuz & Teras">
+                            </div>
+                            <p>Panoramik manzaralı havuzumuz ve ferah oturma alanlarımızda hem tatilin hem de şehirden uzak konforun tadını çıkarabilirsiniz.</p>
+                            <button class="feature-arrow-btn" type="button" onclick="deneyimDetayAc('havuz')">&#8250;</button>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEKME A: ODALAR VİTRİNİ (active sınıfını buradan sil) -->
+            <section id="guest-tab-odalar" class="sub-view">
             <!-- SEKME A: ODALAR VİTRİNİ -->
             <section id="guest-tab-odalar" class="sub-view active">
                 <div class="section-header">
@@ -308,9 +371,11 @@
             </div>
         </main>
     </div>
+    </div> <!-- /guest-main -->
+    </div> <!-- /guest-layout -->
 
     <!-- ========================================================= -->
-    <!-- GİRİŞ YAP & KAYIT OL MODALI                               -->
+    <!-- GİRİŞ YAP & KAYIT OL                               -->
     <!-- ========================================================= -->
     <div id="authModal" class="modal hidden">
         <div class="modal-box">
@@ -340,11 +405,7 @@
                 <input type="text" id="regUser" placeholder="Örn: kevser_misafir" required>
                 <label>Şifre</label>
                 <input type="password" id="regPass" placeholder="En az 4 karakter" required>
-                <label>Hesap Türü</label>
-                <select id="regRol">
-                    <option value="misafir">Misafir (Oda Rezervasyonu & Puanlama)</option>
-                    <option value="yonetici">Otel Yöneticisi (Tam Yönetim Paneli)</option>
-                </select>
+                <input type="hidden" id="regRol" value="misafir">
 
                 <button type="submit" class="btn-gold">Hesap Oluştur ve Giriş Yap</button>
             </form>
@@ -352,7 +413,7 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- REZERVASYON ONAY MODALI                                   -->
+    <!-- REZERVASYON ONAY                                   -->
     <!-- ========================================================= -->
     <div id="rezModal" class="modal hidden">
         <div class="modal-box">
@@ -373,5 +434,24 @@
     </div>
 
     <script src="/js/app.js"></script>
+    <!-- GRAND AURELIA DENEYİM DETAY MODALI -->
+<div id="deneyimModal" class="modal hidden" onclick="if(event.target === this) deneyimDetayKapat()">
+    <div class="modal-box" style="max-width:560px; padding:0; overflow:hidden; border-radius:14px;">
+        <img id="dmImg" src="" alt="" style="width:100%; height:240px; object-fit:cover; display:block;">
+        <div style="padding:1.5rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                <h3 id="dmTitle" style="color:var(--navy); font-family:Georgia, serif; font-size:1.4rem;"></h3>
+                <button type="button" class="close-btn" onclick="deneyimDetayKapat()">&#10005;</button>
+            </div>
+            <p id="dmDesc" style="color:#475569; font-size:0.92rem; line-height:1.6; margin-bottom:1rem;"></p>
+            <div id="dmInfo" class="summary-box" style="margin-bottom:1.2rem;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
+                <button type="button" class="btn-outline" onclick="deneyimDetayKapat()">Kapat</button>
+                <button type="button" class="btn-gold" onclick="deneyimDetayKapat(); showGuestTab('odalar', document.querySelector('#navMenu .nav-btn:nth-child(2)'))">Odaları İncele</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

@@ -23,8 +23,8 @@ function kontrolEt() {
     if (token && role.toLowerCase().includes("yonetici")) {
         gate.classList.add("hidden");
         root.classList.remove("hidden");
-        bar.innerHTML = `<span style="color:#d4af37;font-size:0.88rem;">● ${user} (Admin)</span>
-                         <button class="btn-outline" onclick="adminLogout()">Çıkış</button>`;
+        const userEl = document.getElementById("adminUserName");
+        if (userEl) userEl.textContent = user || "admin";
         aylikRaporYukle();
         temizlikYukle();
         bugunHareketYukle();
@@ -32,7 +32,6 @@ function kontrolEt() {
     } else {
         root.classList.add("hidden");
         gate.classList.remove("hidden");
-        bar.innerHTML = "";
     }
 }
 
@@ -171,18 +170,44 @@ async function odaDurumDegistir(id, yeniDurum) {
 
 async function odaEkle(e) {
     e.preventDefault();
-    const res = await fetch("/api/yonetici/odalar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({
-            odaNumarasi: document.getElementById("oNo").value.trim(),
-            kat: parseInt(document.getElementById("oKat").value),
-            odaTipiId: parseInt(document.getElementById("oTip").value),
-            durum: "bos"
-        })
-    });
-    if (res.ok) { showToast("Oda eklendi."); e.target.reset(); odalarYukle(); }
-    else showToast("Oda eklenemedi.", true);
+   const odaNumarasi = document.getElementById("oNo").value.trim();
+    const kat = parseInt(document.getElementById("oKat").value, 10);
+    const odaTipiId = parseInt(document.getElementById("oTip").value, 10);
+
+    try {
+        const res = await fetch("/api/yonetici/odalar", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ odaNumarasi, kat, odaTipiId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || data.error || "Oda eklenemedi.");
+
+        const yeniOdaId = data.id || data.odaId;
+        const files = document.getElementById("oGorseller")?.files || [];
+
+        if (yeniOdaId && files.length > 0) {
+            for (const file of files) {
+                const fd = new FormData();
+                fd.append("file", file);
+                fd.append("kategori", "genel"); // Kullanıcı seçmez, backend uyumu için sabit
+                await fetch(`/api/yonetici/odalar/${yeniOdaId}/gorsel`, {
+                    method: "POST",
+                    headers: { "Authorization": "Bearer " + token },
+                    body: fd
+                });
+            }
+        }
+
+        showToast(`Oda eklendi${files.length ? ` ve ${files.length} görsel yüklendi` : ""}.`);
+        e.target.reset();
+        odalarYukle();
+    } catch (err) {
+        showToast(err.message, true);
+    }
 }
 
 async function odaSil(id) {
@@ -194,21 +219,26 @@ async function odaSil(id) {
 async function gorselYukle(e) {
     e.preventDefault();
     const odaId = document.getElementById("gorselOdaSec").value;
-    const kat = document.getElementById("gorselKategori").value;
-    const fileInput = document.getElementById("gorselDosya");
+    const files = document.getElementById("gorselDosya").files;
+    if (!odaId || !files.length) return;
 
-    const fd = new FormData();
-    fd.append("file", fileInput.files[0]);
-    fd.append("kategori", kat);
-
-    const res = await fetch(`/api/yonetici/odalar/${odaId}/gorsel`, {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + token },
-        body: fd
-    });
-    const data = await res.json();
-    if (res.ok) { showToast("Görsel odaya yüklendi!"); e.target.reset(); }
-    else showToast(data.message || "Görsel yüklenemedi.", true);
+    try {
+        for (const file of files) {
+            const fd = new FormData();
+            fd.append("file", file);
+            fd.append("kategori", "genel");
+            const res = await fetch(`/api/yonetici/odalar/${odaId}/gorsel`, {
+                method: "POST",
+                headers: { "Authorization": "Bearer " + token },
+                body: fd
+            });
+            if (!res.ok) throw new Error(`"${file.name}" yüklenemedi.`);
+        }
+        showToast(`${files.length} görsel başarıyla yüklendi.`);
+        document.getElementById("gorselDosya").value = "";
+    } catch (err) {
+        showToast(err.message, true);
+    }
 }
 
 async function rezListesiYukle() {

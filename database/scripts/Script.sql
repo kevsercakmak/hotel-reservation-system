@@ -393,4 +393,41 @@ FROM generate_series(0, 9) AS b
 CROSS JOIN generate_series(1, 20) AS o
 ORDER BY b, o;
 
+-- 1. Rezervasyon tablosuna toplam_tutar (backend uyumu), erken giriş/geç çıkış ve özel not
+ALTER TABLE Rezervasyon
+    ADD COLUMN IF NOT EXISTS toplam_tutar NUMERIC(10, 2) DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS erken_giris_talebi BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS gec_cikis_talebi BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS ozel_not TEXT;
+
+-- 2. Ödeme tablosuna açıklama, iade bayrağı ve havale/büyük-küçük harf desteği
+ALTER TABLE Odeme
+    ADD COLUMN IF NOT EXISTS aciklama VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS iade_mi BOOLEAN DEFAULT FALSE;
+
+ALTER TABLE Odeme DROP CONSTRAINT IF EXISTS odeme_odeme_turu_check;
+ALTER TABLE Odeme ADD CONSTRAINT odeme_odeme_turu_check
+    CHECK (LOWER(odeme_turu) IN ('nakit', 'kart', 'havale', 'eft'));
+
+-- 3. Ek hizmetler (mevcut 5 hizmetle çakışmayan yeni hizmetler)
+INSERT INTO EkHizmet (hizmet_adi, birim_fiyat) VALUES
+  ('Minibar', 250.00),
+  ('Çamaşırhane', 180.00),
+  ('Ek Yatak', 500.00),
+  ('Geç Çıkış Ücreti', 400.00)
+ON CONFLICT DO NOTHING;
+
+-- 4. Vardiya ve Kasa Takibi tablosu
+CREATE TABLE IF NOT EXISTS vardiya_kaydi (
+    id SERIAL PRIMARY KEY,
+    personel_id INT REFERENCES Personel(id),
+    baslangic_zamani TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    bitis_zamani TIMESTAMP,
+    nakit_toplam NUMERIC(10, 2) DEFAULT 0,
+    kart_toplam NUMERIC(10, 2) DEFAULT 0,
+    havale_toplam NUMERIC(10, 2) DEFAULT 0,
+    durum VARCHAR(20) DEFAULT 'ACIK' CHECK (durum IN ('ACIK', 'KAPALI')),
+    notlar TEXT
+);
+
 

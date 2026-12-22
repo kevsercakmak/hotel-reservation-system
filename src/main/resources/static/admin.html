@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yönetici Kontrol Paneli (/admin) | Grand Aurelia</title>
+    <title>Yönetici Kontrol Paneli  | Grand Aurelia</title>
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .admin-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 66px); }
@@ -29,10 +29,9 @@
             <span class="brand-icon">◆</span>
             <div>
                 <h1>GRAND AURELIA — ADMIN</h1>
-                <small>Otel Yönetim & Operasyon Merkezi (/admin)</small>
+                <small>Otel Yönetim & Operasyon Merkezi </small>
             </div>
         </div>
-        <div style="display:flex;gap:10px;align-items:center;" id="adminAuthBar"></div>
     </header>
 
     <div id="toast" class="toast hidden"></div>
@@ -68,6 +67,11 @@
             <button class="side-btn" onclick="openAdminTab('audit', this)">🛡 Denetim Kayıtları</button>
             <hr style="border-color:rgba(255,255,255,0.1);">
             <button class="side-btn" onclick="window.location.href='/'">🌐 Müşteri Sitesini Aç</button>
+            <div style="margin-top:auto;padding:1rem 1.2rem;border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.2);">
+                <div id="adminUserName" style="font-size:0.84rem;color:#ffffff;font-weight:600;">admin</div>
+                <span style="font-size:0.72rem;color:#d4af37;margin-bottom:0.6rem;display:block;">Yönetici</span>
+                <button onclick="adminLogout()" style="width:100%;padding:0.45rem;border-radius:6px;border:1px solid #475569;background:transparent;color:#e2e8f0;cursor:pointer;font-size:0.8rem;">Çıkış Yap</button>
+            </div>
         </aside>
 
         <main class="admin-main">
@@ -122,32 +126,27 @@
                         <h3>Yeni Oda Ekle</h3>
                         <form onsubmit="odaEkle(event)" class="stack-form" style="margin-top:0.6rem;">
                             <input type="text" id="oNo" placeholder="Oda Numarası (örn: 601)" required>
-                            <input type="number" id="oKat" placeholder="Kat (örn: 6)" required>
-                            <select id="oTip">
-                                <option value="1">1 - Standart</option>
-                                <option value="2">2 - Deluxe</option>
-                                <option value="3">3 - Suit</option>
-                            </select>
+                             <input type="number" id="oKat" placeholder="Kat (örn: 6)" required>
+                             <select id="oTip">
+                                 <option value="1">1 - Standart / Tek–Çift Kişilik Oda</option>
+                                 <option value="2">2 - Superior / Deluxe Oda</option>
+                                 <option value="3">3 - Aile / Üç–Dört Kişilik Oda</option>
+                                 <option value="4">4 - Junior Suite / Suite / Kral Dairesi</option>
+                                 <option value="5">5 - Engelli Odası</option>
+                             </select>
+                             <label style="font-size:0.82rem;color:#475569;margin-top:0.4rem;"> Oda Görselleri </label>
+                            <input type="file" id="oGorseller" accept="image/jpeg,image/png,image/webp" multiple>
+                            
                             <button type="submit" class="btn-gold">Oda Oluştur</button>
                         </form>
-
                         <hr>
-                        <h3>Odaya Kategorili Görsel Yükle (Max 5MB)</h3>
+                        <h3>Odaya Görsel Yükle (Max 5MB)</h3>
                         <form onsubmit="gorselYukle(event)" class="stack-form" style="margin-top:0.6rem;">
                             <label>Hedef Oda</label>
                             <select id="gorselOdaSec"></select>
-                            <label>Görsel Kategorisi</label>
-                            <select id="gorselKategori">
-                                <option value="genel_gorunum">Genel Görünüm</option>
-                                <option value="yatak_odasi">Yatak Odası</option>
-                                <option value="banyo">Banyo</option>
-                                <option value="lavabo">Lavabo</option>
-                                <option value="balkon_manzara">Balkon & Manzara</option>
-                                <option value="giris">Oda Girişi</option>
-                            </select>
-                            <label>Görsel Dosyası (JPG, PNG, WEBP)</label>
-                            <input type="file" id="gorselDosya" accept="image/jpeg,image/png,image/webp" required>
-                            <button type="submit" class="btn-primary">Görseli Yükle</button>
+                            <label>Görsel Dosyaları (JPG, PNG, WEBP)</label>
+                            <input type="file" id="gorselDosya" accept="image/jpeg,image/png,image/webp" multiple required>
+                            <button type="submit" class="btn-primary">Görselleri Yükle</button>
                         </form>
                     </div>
 

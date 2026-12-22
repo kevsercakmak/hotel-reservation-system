@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resepsiyon Paneli | Grand Aurelia Hotel</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        .layout { display: flex; min-height: 100vh; }
+
+        /* SOL MENÜ (SIDEBAR) */
+        .sidebar {
+            width: 250px;
+            background: #0b132b;
+            color: #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sb-brand {
+            padding: 1.25rem 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            cursor: pointer;
+        }
+        .sb-brand h2 { margin: 0; color: #d4af37; font-size: 1.15rem; letter-spacing: 1px; }
+        .sb-brand small { color: #94a3b8; font-size: 0.76rem; }
+        .sb-section {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            padding: 1rem 1.2rem 0.35rem;
+            font-weight: 700;
+        }
+        .sb-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: calc(100% - 16px);
+            margin: 2px 8px;
+            padding: 0.6rem 0.85rem;
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            text-align: left;
+            transition: all 0.15s;
+        }
+        .sb-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .sb-btn.active { background: rgba(212,175,55,0.18); color: #d4af37; font-weight: 600; }
+        .sb-footer {
+            margin-top: auto;
+            padding: 1rem 1.2rem;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            background: rgba(0,0,0,0.2);
+        }
+        .sb-user { font-size: 0.84rem; color: #fff; font-weight: 600; }
+        .sb-role { font-size: 0.72rem; color: #d4af37; margin-bottom: 0.6rem; display: block; }
+        .sb-logout {
+            width: 100%; padding: 0.45rem; border-radius: 6px;
+            border: 1px solid #475569; background: transparent; color: #e2e8f0;
+            cursor: pointer; font-size: 0.8rem;
+        }
+        .sb-logout:hover { background: #dc2626; border-color: #dc2626; }
+
+        /* ANA ALAN */
+        .main { flex: 1; padding: 1.5rem 2rem; overflow-x: hidden; }
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 1rem; margin-bottom: 1.4rem;
+        }
+        .topbar h1 { margin: 0; font-size: 1.45rem; color: #0b132b; }
+        .quick-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .qa-btn {
+            padding: 0.5rem 0.9rem; border-radius: 8px; border: 1px solid #cbd5e1;
+            background: #fff; color: #0b132b; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+        }
+        .qa-btn.green { background: #059669; border-color: #059669; color: #fff; }
+        .qa-btn.navy { background: #0b132b; border-color: #0b132b; color: #d4af37; }
+        .qa-btn:hover { opacity: 0.92; }
+
+        /* KPI KARTLARI (GÖRSELDEKİ GİBİ ÜSTÜ RENKLİ ÇİZGİLİ) */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.4rem;
+        }
+        .kpi-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1rem 1.1rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            border-top: 4px solid #cbd5e1;
+        }
+        .kpi-card.c-green { border-top-color: #10b981; }
+        .kpi-card.c-gold { border-top-color: #d4af37; }
+        .kpi-card.c-blue { border-top-color: #2563eb; }
+        .kpi-card.c-slate { border-top-color: #475569; }
+        .kpi-card .k-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 600; }
+        .kpi-card .k-val { font-size: 1.65rem; font-weight: 700; color: #0b132b; margin: 4px 0 2px; }
+        .kpi-card .k-sub { font-size: 0.75rem; color: #94a3b8; }
+
+        /* DOLULUK HALKASI */
+        .ring-wrap { display: flex; align-items: center; gap: 12px; }
+        .ring {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: conic-gradient(#10b981 0deg, #e2e8f0 0deg);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .ring-inner {
+            width: 48px; height: 48px; border-radius: 50%;
+            background: #fff; display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 700; color: #0b132b;
+        }
+
+        /* PANELLER & KARTLAR */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.2rem; margin-bottom: 1.2rem; }
+        .card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+            padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 1.2rem;
+        }
+        .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; gap: 8px; }
+        .card-head h3 { margin: 0; font-size: 1.02rem; color: #0b132b; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 0.65rem 0.6rem; text-align: left; border-bottom: 1px solid #f1f5f9; }
+        th { color: #64748b; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; background: #f8fafc; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
+        .b-bos { background: #dcfce7; color: #166534; }
+        .b-dolu { background: #fee2e2; color: #991b1b; }
+        .b-temizlikte { background: #fef9c3; color: #854d0e; }
+        .b-bakimda { background: #e2e8f0; color: #334155; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; align-items: end; }
+        .fg label { display: block; font-size: 0.8rem; color: #475569; margin-bottom: 4px; font-weight: 500; }
+        .fg input, .fg select {
+            width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 6px;
+            background: #fff; color: #0f172a; font-size: 0.88rem;
+        }
+        .status-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+        .strip-box { border-radius: 10px; padding: 1rem; text-align: center; }
+        .strip-box strong { display: block; font-size: 1.5rem; }
+        .strip-box span { font-size: 0.78rem; }
+        .muted { color: #94a3b8; text-align: center; padding: 1.2rem; }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast hidden"></div>
+
+    <div class="layout">
+        <!-- SOL MENÜ -->
+        <aside class="sidebar">
+            <div class="sb-brand" onclick="window.location.href='/'">
+                <h2>◆ GRAND AURELIA</h2>
+                <small>Ön Büro &amp; Resepsiyon</small>
+            </div>
+
+            <div class="sb-section">Otel İşlemleri</div>
+            <button class="sb-btn active" onclick="sekmeAc('dashboard', 'Ön Büro Paneli', this)">Genel Bakış</button>
+            <button class="sb-btn" onclick="sekmeAc('checkin', 'Check-in İşlemleri', this)">Check-in</button>
+            <button class="sb-btn" onclick="sekmeAc('checkout', 'Check-out & Ödeme', this)">Check-out &amp; Ödeme</button>
+            <button class="sb-btn" onclick="sekmeAc('odalar', 'Oda Yönetimi', this)">Oda Durumları</button>
+
+            <div class="sb-section">Hizmet &amp; Misafir</div>
+            <button class="sb-btn" onclick="sekmeAc('hizmet', 'Ek Hizmet Ekleme', this)">Ek Hizmetler</button>
+            <button class="sb-btn" onclick="sekmeAc('misafir', 'Misafir Yönetimi', this)">Misafirler</button>
+            <button class="sb-btn" onclick="sekmeAc('rezervasyon', 'Rezervasyon İşlemleri', this)">Rezervasyonlar</button>
+
+            <div class="sb-section">Kasa &amp; Takip</div>
+            <button class="sb-btn" onclick="sekmeAc('vardiya', 'Vardiya & Kasa Takibi', this)">Vardiya &amp; Kasa</button>
+
+            <div class="sb-footer">
+                <div class="sb-user" id="sbUserName">Resepsiyon</div>
+                <span class="sb-role">Ön Büro Personeli</span>
+                <button class="sb-logout" onclick="cikisYap()">Çıkış Yap</button>
+            </div>
+        </aside>
+
+        <!-- ANA İÇERİK -->
+        <main class="main">
+            <div class="topbar">
+                <h1 id="pageTitle">Ön Büro Paneli</h1>
+                <div class="quick-actions">
+                    <button class="qa-btn green" onclick="sekmeAcById('checkin')">+ Hızlı Check-in</button>
+                    <button class="qa-btn navy" onclick="window.location.href='/'">+ Yeni Rezervasyon</button>
+                    <button class="qa-btn" onclick="sekmeAcById('odalar')">Oda Durumu</button>
+                    <button class="qa-btn" onclick="sekmeAcById('hizmet')">Ek Hizmet</button>
+                </div>
+            </div>
+
+            <!-- 1. DASHBOARD (GENEL BAKIŞ) -->
+            <section id="tab-dashboard" class="tab-panel active">
+                <div class="kpi-row">
+                    <div class="kpi-card">
+                        <div class="ring-wrap">
+                            <div class="ring" id="occupancyRing"><div class="ring-inner" id="kpiDolulukYuzde">0%</div></div>
+                            <div>
+                                <div class="k-label">Doluluk</div>
+                                <div class="k-sub" id="kpiDolulukDetay">0 / 0 oda</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-card c-green">
+                        <div class="k-label">Bugün Giriş</div>
+                        <div class="k-val" id="kpiGiris">0</div>
+                        <div class="k-sub">Check-in bekliyor</div>
+                    </div>
+                    <div class="kpi-card c-gold">
+                        <div class="k-label">Bugün Çıkış</div>
+                        <div class="k-val" id="kpiCikis">0</div>
+                        <div class="k-sub">Check-out bekliyor</div>
+                    </div>
+                    <div class="kpi-card c-blue">
+                        <div class="k-label">Konaklayan</div>
+                        <div class="k-val" id="kpiKonaklayan">0</div>
+                        <div class="k-sub">Aktif misafir</div>
+                    </div>
+                    <div class="kpi-card c-slate">
+                        <div class="k-label">Boş Oda</div>
+                        <div class="k-val" id="kpiBosOda">0</div>
+                        <div class="k-sub">Girişe hazır</div>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3>Bugün Giriş Yapacaklar</h3>
+                            <button class="qa-btn" onclick="gunlukYukle()">Yenile</button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table>
+                                <thead><tr><th>Rez</th><th>Misafir</th><th>Oda</th><th>Durum</th><th>İşlem</th></tr></thead>
+                                <tbody id="tblTodayArrivals"><tr><td colspan="5" class="muted">Yükleniyor...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">
+                            <h3>Bugün Çıkış Yapacaklar</h3>
+                            <button class="qa-btn" onclick="gunlukYukle()">Yenile</button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table>
+                                <thead><tr><th>Rez</th><th>Misafir</th><th>Oda</th><th>Durum</th></tr></thead>
+                                <tbody id="tblTodayDepartures"><tr><td colspan="4" class="muted">Yükleniyor...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h3>Oda &amp; Temizlik Durumu Özeti</h3></div>
+                    <div class="status-strip">
+                        <div class="strip-box" style="background:#fef9c3; color:#854d0e;">
+                            <strong id="sumTemizlik">0</strong><span>Temizlik / Bakım</span>
+                        </div>
+                        <div class="strip-box" style="background:#e0e7ff; color:#1e40af;">
+                            <strong id="sumDolu">0</strong><span>Dolu Oda</span>
+                        </div>
+                        <div class="strip-box" style="background:#dcfce7; color:#166534;">
+                            <strong id="sumBos">0</strong><span>Müsait (Boş)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. CHECK-IN -->
+            <section id="tab-checkin" class="tab-panel">
+                <div class="card">
+                    <div class="card-head"><h3>Rezervasyon Numarası ile Check-in</h3></div>
+                    <p style="font-size:0.86rem; color:#64748b; margin-top:0;">
+                        Giriş yapıldığında veritabanı trigger'ı oda durumunu otomatik <strong>dolu</strong> yapar.
+                    </p>
+                    <div class="form-grid" style="max-width:520px;">
+                        <div class="fg">
+                            <label>Rezervasyon ID *</label>
+                            <input type="number" id="inRezId" min="1" placeholder="Örn: 125">
+                        </div>
+                        <div class="fg">
+                            <button class="qa-btn green" style="width:100%; padding:0.6rem;" onclick="checkInYap()">Check-in Tamamla</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. CHECK-OUT & ÖDEME -->
+            <section id="tab-checkout" class="tab-panel">
+                <div class="card">
+                    <div class="card-head">
+                        <h3>Aktif Konaklamalar &amp; Ödeme Alma</h3>
+                        <button class="qa-btn" onclick="aktifYukle()">Yenile</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr><th>Konaklama</th><th>Rez</th><th>Misafir</th><th>Oda</th><th>Giriş / Çıkış</th><th>Kişi</th><th>İşlem</th></tr>
+                            </thead>
+                            <tbody id="tblAktifBody"><tr><td colspan="7" class="muted">Yükleniyor...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. EK HİZMET -->
+            <section id="tab-hizmet" class="tab-panel">
+                <div class="card">
+                    <div class="card-head"><h3>Konaklamaya Ek Hizmet Ekle</h3></div>
+                    <div class="form-grid">
+                        <div class="fg"><label>Konaklama ID *</label><input type="number" id="hzKonaklamaId" min="1" placeholder="Örn: 1"></div>
+                        <div class="fg"><label>Hizmet Seçimi *</label><select id="hzHizmetId"></select></div>
+                        <div class="fg"><label>Adet *</label><input type="number" id="hzAdet" value="1" min="1"></div>
+                        <div class="fg"><button class="qa-btn navy" style="width:100%; padding:0.6rem;" onclick="ekHizmetKaydet()">Hizmeti Ekle</button></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. ODA YÖNETİMİ -->
+            <section id="tab-odalar" class="tab-panel">
+                <div class="card">
+                    <div class="card-head">
+                        <h3>Oda Durumları ve Son Temizlik</h3>
+                        <div style="display:flex; gap:8px;">
+                            <select id="odaDurumFiltre" onchange="odalariRender()" style="padding:0.4rem; border-radius:6px; border:1px solid #cbd5e1;">
+                                <option value="ALL">Tüm Durumlar</option>
+                                <option value="bos">Boş</option>
+                                <option value="dolu">Dolu</option>
+                                <option value="temizlikte">Temizlikte</option>
+                                <option value="bakimda">Bakımda</option>
+                            </select>
+                            <button class="qa-btn" onclick="odalarYukle()">Yenile</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table id="tblOdalar"><thead></thead><tbody></tbody></table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. MİSAFİR YÖNETİMİ -->
+            <section id="tab-misafir" class="tab-panel">
+                <div class="card">
+                    <div class="card-head"><h3>Misafir Arama &amp; Bilgileri</h3></div>
+                    <div class="form-grid" style="max-width:520px;">
+                        <div class="fg"><label>Ad, Soyad veya E-posta</label><input type="text" id="misafirAra" placeholder="Misafir ara..."></div>
+                        <div class="fg"><button class="qa-btn navy" style="width:100%; padding:0.6rem;" onclick="toastGoster('Misafir listesi uç noktası bağlanmaya hazır.')">Ara</button></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. REZERVASYONLAR -->
+            <section id="tab-rezervasyon" class="tab-panel">
+                <div class="card">
+                    <div class="card-head"><h3>Doğrudan Rezervasyon İşlemleri</h3></div>
+                    <p style="font-size:0.86rem; color:#64748b; margin-top:0;">Müsait oda sorgulama ve yeni rezervasyon oluşturmak için vitrin ekranına geçebilirsiniz.</p>
+                    <button class="qa-btn navy" onclick="window.location.href='/'">Müsait Oda Sorgula &amp; Rezervasyon Yap ↗</button>
+                </div>
+            </section>
+
+            <!-- 8. VARDİYA & KASA -->
+            <section id="tab-vardiya" class="tab-panel">
+                <div class="card">
+                    <div class="card-head"><h3>Vardiya ve Kasa Özeti</h3></div>
+                    <div class="kpi-row">
+                        <div class="kpi-card c-green"><div class="k-label">Vardiya Durumu</div><div class="k-val" style="font-size:1.25rem;">Açık</div></div>
+                        <div class="kpi-card c-gold"><div class="k-label">Nakit Kasa</div><div class="k-val">0,00 ₺</div></div>
+                        <div class="kpi-card c-blue"><div class="k-label">Kart Tahsilat</div><div class="k-val">0,00 ₺</div></div>
+                        <div class="kpi-card c-slate"><div class="k-label">Havale / EFT</div><div class="k-val">0,00 ₺</div></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("jwt_token") || "";
+        const user = localStorage.getItem("jwt_user") || "Resepsiyon";
+        const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + token };
+        let tumOdalarData = [];
+
+        document.getElementById("sbUserName").textContent = user;
+
+        function toastGoster(msg, hata = false) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.style.borderLeftColor = hata ? "#dc2626" : "#d4af37";
+            t.classList.remove("hidden");
+            setTimeout(() => t.classList.add("hidden"), 4000);
+        }
+
+        function cikisYap() {
+            localStorage.removeItem("jwt_token");
+            localStorage.removeItem("jwt_user");
+            localStorage.removeItem("jwt_role");
+            window.location.href = "/";
+        }
+
+        function sekmeAc(ad, baslik, btn) {
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+            document.getElementById("tab-" + ad).classList.add("active");
+            document.querySelectorAll(".sb-btn").forEach(b => b.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            document.getElementById("pageTitle").textContent = baslik;
+        }
+
+        function sekmeAcById(ad) {
+            const btn = document.querySelector(`.sb-btn[onclick*="'${ad}'"]`);
+            if (btn) btn.click();
+        }
+
+        async function gunlukYukle() {
+            try {
+                const res = await fetch("/api/resepsiyon/gunluk-liste", { headers });
+                if (!res.ok) throw new Error("Günlük liste alınamadı (" + res.status + ")");
+                const data = await res.json();
+                const arrivals = data.filter(r => (r.hareket_turu || "").includes("Giriş"));
+                const departures = data.filter(r => (r.hareket_turu || "").includes("Çıkış"));
+
+                document.getElementById("kpiGiris").textContent = arrivals.length;
+                document.getElementById("kpiCikis").textContent = departures.length;
+
+                document.getElementById("tblTodayArrivals").innerHTML = arrivals.length
+                    ? arrivals.map(r => `<tr>
+                        <td>#${r.rezervasyon_id}</td>
+                        <td><strong>${r.misafir_adi}</strong></td>
+                        <td>${r.oda_numarasi}</td>
+                        <td><span class="badge b-temizlikte">${r.durum}</span></td>
+                        <td><button class="qa-btn green" style="padding:0.25rem 0.6rem;" onclick="hizliCheckIn(${r.rezervasyon_id})">Check-in</button></td>
+                    </tr>`).join("")
+                    : `<tr><td colspan="5" class="muted">Bugün planlı giriş yok.</td></tr>`;
+
+                document.getElementById("tblTodayDepartures").innerHTML = departures.length
+                    ? departures.map(r => `<tr>
+                        <td>#${r.rezervasyon_id}</td>
+                        <td><strong>${r.misafir_adi}</strong></td>
+                        <td>${r.oda_numarasi}</td>
+                        <td><span class="badge b-bos">${r.durum}</span></td>
+                    </tr>`).join("")
+                    : `<tr><td colspan="4" class="muted">Bugün planlı çıkış yok.</td></tr>`;
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        async function aktifYukle() {
+            try {
+                const res = await fetch("/api/resepsiyon/aktif-konaklamalar", { headers });
+                if (!res.ok) return;
+                const data = await res.json();
+                document.getElementById("kpiKonaklayan").textContent = data.length;
+                const tbody = document.getElementById("tblAktifBody");
+                tbody.innerHTML = data.length ? data.map(r => `
+                    <tr>
+                        <td>#${r.konaklama_id}</td>
+                        <td>#${r.rezervasyon_id}</td>
+                        <td><strong>${r.misafir_ad}</strong></td>
+                        <td>Oda ${r.oda_numarasi} <span class="badge b-${r.oda_durumu}">${r.oda_durumu}</span></td>
+                        <td>${r.giris_tarihi} / ${r.cikis_tarihi}</td>
+                        <td>${r.kisi_sayisi}</td>
+                        <td><button class="qa-btn navy" style="padding:0.3rem 0.65rem;" onclick="checkOutYap(${r.konaklama_id})">Ödeme &amp; Check-out</button></td>
+                    </tr>`).join("") : `<tr><td colspan="7" class="muted">Aktif konaklayan misafir yok.</td></tr>`;
+            } catch (err) {}
+        }
+
+        async function odalarYukle() {
+            try {
+                const res = await fetch("/api/resepsiyon/odalar", { headers });
+                if (!res.ok) return;
+                tumOdalarData = await res.json();
+                let bos = 0, dolu = 0, diger = 0;
+                tumOdalarData.forEach(o => {
+                    const d = o.guncel_durum || o.durum;
+                    if (d === "bos") bos++;
+                    else if (d === "dolu") dolu++;
+                    else diger++;
+                });
+                const toplam = tumOdalarData.length || 1;
+                const oran = Math.round((dolu / toplam) * 100);
+                document.getElementById("kpiBosOda").textContent = bos;
+                document.getElementById("sumBos").textContent = bos;
+                document.getElementById("sumDolu").textContent = dolu;
+                document.getElementById("sumTemizlik").textContent = diger;
+                document.getElementById("kpiDolulukYuzde").textContent = oran + "%";
+                document.getElementById("kpiDolulukDetay").textContent = `${dolu} / ${tumOdalarData.length} oda`;
+                document.getElementById("occupancyRing").style.background =
+                    `conic-gradient(#10b981 ${oran * 3.6}deg, #e2e8f0 ${oran * 3.6}deg)`;
+                odalariRender();
+            } catch (err) {}
+        }
+
+        function odalariRender() {
+            const filtre = document.getElementById("odaDurumFiltre").value;
+            const list = tumOdalarData.filter(o => filtre === "ALL" || (o.guncel_durum || o.durum) === filtre);
+            const thead = document.querySelector("#tblOdalar thead");
+            const tbody = document.querySelector("#tblOdalar tbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td class="muted">Seçili durumda oda bulunamadı.</td></tr>`;
+                return;
+            }
+            const keys = Object.keys(list[0]);
+            thead.innerHTML = "<tr>" + keys.map(k => `<th>${k}</th>`).join("") + "</tr>";
+            tbody.innerHTML = list.map(row =>
+                "<tr>" + keys.map(k => {
+                    if (k === "guncel_durum" || k === "durum") {
+                        return `<td><span class="badge b-${row[k]}">${row[k]}</span></td>`;
+                    }
+                    return `<td>${row[k] ?? "-"}</td>`;
+                }).join("") + "</tr>"
+            ).join("");
+        }
+
+        async function hizmetleriYukle() {
+            try {
+                const res = await fetch("/api/resepsiyon/ek-hizmetler", { headers });
+                if (!res.ok) return;
+                const data = await res.json();
+                document.getElementById("hzHizmetId").innerHTML = data.map(h =>
+                    `<option value="${h.id}">${h.hizmet_adi} (${h.birim_fiyat} ₺)</option>`
+                ).join("");
+            } catch (err) {}
+        }
+
+        async function hizliCheckIn(rezId) {
+            document.getElementById("inRezId").value = rezId;
+            await checkInYap();
+        }
+
+        async function checkInYap() {
+            const id = document.getElementById("inRezId").value.trim();
+            if (!id || Number(id) <= 0) {
+                toastGoster("Lütfen geçerli bir Rezervasyon ID girin.", true);
+                return;
+            }
+            try {
+                const res = await fetch(`/api/resepsiyon/check-in/${id}`, { method: "POST", headers });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || data.error || "Check-in yapılamadı.");
+                toastGoster(data.mesaj || "Check-in tamamlandı.");
+                document.getElementById("inRezId").value = "";
+                gunlukYukle(); aktifYukle(); odalarYukle();
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        async function ekHizmetKaydet() {
+            const konaklamaId = document.getElementById("hzKonaklamaId").value.trim();
+            const ekHizmetId = document.getElementById("hzHizmetId").value;
+            const adet = document.getElementById("hzAdet").value;
+            if (!konaklamaId || Number(konaklamaId) <= 0) {
+                toastGoster("Lütfen geçerli bir Konaklama ID girin.", true);
+                return;
+            }
+            try {
+                const res = await fetch("/api/resepsiyon/ek-hizmet-ekle", {
+                    method: "POST", headers,
+                    body: JSON.stringify({ konaklamaId, ekHizmetId, adet })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || data.error || "Ek hizmet eklenemedi.");
+                toastGoster(data.mesaj || "Ek hizmet eklendi.");
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        async function checkOutYap(konaklamaId) {
+            try {
+                const tutarRes = await fetch(`/api/resepsiyon/konaklama-tutar/${konaklamaId}`, { headers });
+                const tutarData = await tutarRes.json();
+                const varsayilan = tutarData.p_genel_toplam ?? 0;
+                const tutar = prompt(`Toplam tutar: ${varsayilan} ₺\nAlınacak tutarı onaylayın:`, varsayilan);
+                if (tutar === null || tutar.trim() === "") return;
+                const odemeTuru = prompt("Ödeme türü (nakit / kart / havale / eft):", "kart") || "kart";
+
+                const res = await fetch("/api/resepsiyon/check-out", {
+                    method: "POST", headers,
+                    body: JSON.stringify({ konaklamaId, tutar, odemeTuru })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || data.error || "Check-out başarısız.");
+                toastGoster(data.mesaj || "Check-out ve ödeme tamamlandı.");
+                gunlukYukle(); aktifYukle(); odalarYukle();
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        gunlukYukle();
+        aktifYukle();
+        odalarYukle();
+        hizmetleriYukle();
+    </script>
+</body>
+</html>
