@@ -87,10 +87,10 @@
                         <label>Oda Tipi</label>
                         <select id="homeOdaTipi">
                             <option value="ALL">Tüm Oda Tipleri</option>
-                            <option value="Standart">Standart / Tek–Çift Kişilik Oda</option>
-                            <option value="Superior">Superior / Deluxe Oda</option>
-                            <option value="Aile">Aile / Üç–Dört Kişilik Oda</option>
-                            <option value="Suite">Junior Suite / Suite / Kral Dairesi</option>
+                            <option value="Standart">Standart Oda</option>
+                            <option value="Deluxe">Deluxe Oda</option>
+                            <option value="Suit">Suit Oda</option>
+                            <option value="Aile">Aile Odası</option>
                             <option value="Engelli">Engelli Odası</option>
                         </select>
                     </div>
@@ -127,16 +127,50 @@
                 </div>
             </section>
 
-            <!-- SEKME A: ODALAR VİTRİNİ (active sınıfını buradan sil) -->
-            <section id="guest-tab-odalar" class="sub-view">
             <!-- SEKME A: ODALAR VİTRİNİ -->
-            <section id="guest-tab-odalar" class="sub-view active">
+            <section id="guest-tab-odalar" class="sub-view">
                 <div class="section-header">
                     <div>
                         <h3>Oda Seçeneklerimiz</h3>
                         <p class="subtitle">Tüm odalarımızda yüksek hızlı Wi-Fi, 7/24 oda servisi ve açık büfe kahvaltı dahildir.</p>
                     </div>
                     <span class="badge" id="odaSayisiBadge">Yükleniyor...</span>
+                </div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="search-widget" style="box-shadow:none;padding:0;">
+                        <div class="widget-field">
+                            <label>Giriş Tarihi</label>
+                            <input type="date" id="girisTarihi">
+                        </div>
+                        <div class="widget-field">
+                            <label>Çıkış Tarihi</label>
+                            <input type="date" id="cikisTarihi">
+                        </div>
+                        <div class="widget-field">
+                            <label>Oda Tipi</label>
+                            <select id="filtreOdaTipi" onchange="odalarFiltrele()">
+                                <option value="ALL">Tüm Tipler</option>
+                                <option value="Standart">Standart</option>
+                                <option value="Deluxe">Deluxe</option>
+                                <option value="Suit">Suit</option>
+                                <option value="Aile">Aile Odası</option>
+                                <option value="Engelli">Engelli Odası</option>
+                            </select>
+                        </div>
+                        <div class="widget-field">
+                            <label>Durum</label>
+                            <select id="filtreDurum" onchange="odalarFiltrele()">
+                                <option value="ALL">Tüm Durumlar</option>
+                                <option value="bos">Müsait (Boş)</option>
+                                <option value="dolu">Dolu</option>
+                                <option value="temizlikte">Temizlikte</option>
+                            </select>
+                        </div>
+                        <div class="widget-field" style="flex-direction:row;gap:0.4rem;">
+                            <button type="button" class="btn-gold" style="flex:1;" onclick="odalariTariheGoreAra()">Müsait Ara</button>
+                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="odalarGetir()">Tümü</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="rooms-grid" id="roomsGrid"></div>
             </section>
@@ -192,8 +226,8 @@
                                 <option value="2">★★☆☆☆ (2 - Geliştirilmeli)</option>
                                 <option value="1">★☆☆☆☆ (1 - Kötü)</option>
                             </select>
-                            <label>Konakladığınız Oda No (Opsiyonel)</label>
-                            <input type="text" id="yorumOdaNo" placeholder="Örn: 305">
+                            <label>Konakladığınız Oda No</label>
+                            <input type="text" id="yorumOdaNo" placeholder="Örn: 101" required>
                             <label>Yorumunuz</label>
                             <textarea id="yorumMetin" rows="4" placeholder="Oda temizliği, hizmet kalitesi ve atmosfer hakkındaki düşünceleriniz..." required></textarea>
                             <button type="submit" class="btn-gold">Değerlendirmeyi Yayınla</button>
@@ -342,10 +376,10 @@
                             <input type="text" id="persSoyad" placeholder="Örn: Demir" required>
                             <label>Görev / Departman</label>
                             <select id="persGorev">
-                                <option value="Resepsiyon">Resepsiyon</option>
-                                <option value="Kat Hizmetleri">Kat Hizmetleri</option>
-                                <option value="Yönetici">Yönetici</option>
-                                <option value="Teknik Servis">Teknik Servis</option>
+                                <option value="resepsiyon">Resepsiyon</option>
+                                <option value="kat_gorevlisi">Kat Görevlisi</option>
+                                <option value="teknik">Teknik Servis</option>
+                                <option value="yonetici">Yönetici</option>
                             </select>
                             <label>Telefon</label>
                             <input type="text" id="persTel" placeholder="0555 000 00 00">
@@ -416,18 +450,37 @@
     <!-- REZERVASYON ONAY                                   -->
     <!-- ========================================================= -->
     <div id="rezModal" class="modal hidden">
-        <div class="modal-box">
+        <div class="modal-box" style="max-width:480px;max-height:90vh;overflow-y:auto;">
             <div class="modal-header">
                 <h3 id="rezModalBaslik">Rezervasyon Oluştur</h3>
                 <button class="close-btn" onclick="closeRezModal()">✕</button>
             </div>
             <form onsubmit="rezervasyonOnayla(event)" class="stack-form">
                 <input type="hidden" id="seciliOdaId">
+                <input type="hidden" id="seciliOdaFiyat">
                 <div id="rezOzetKutu" class="summary-box"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                    <div>
+                        <label>Giriş Tarihi</label>
+                        <input type="date" id="modalGirisTarihi" onchange="rezModalOzetGuncelle()" required>
+                    </div>
+                    <div>
+                        <label>Çıkış Tarihi</label>
+                        <input type="date" id="modalCikisTarihi" onchange="rezModalOzetGuncelle()" required>
+                    </div>
+                </div>
                 <label>Misafir ID</label>
                 <input type="number" id="modalMisafirId" value="1" min="1" required>
                 <label>Kişi Sayısı</label>
                 <input type="number" id="modalKisiSayisi" value="2" min="1" max="6" required>
+                <label>Telefon Numarası</label>
+                <input type="tel" id="modalTelefon" placeholder="Örn: 0555 123 45 67" autocomplete="off" required>
+                <label>E-posta Adresi</label>
+                <input type="email" id="modalEposta" placeholder="Örn: ad.soyad@mail.com" autocomplete="off" required>
+                <label>Adres</label>
+                <textarea id="modalAdres" rows="2" placeholder="Açık adresinizi girin..." required></textarea>
+                <label>Ekstra Hizmetler (Opsiyonel)</label>
+                <div id="modalEkHizmetKutusu" style="display:flex;flex-direction:column;gap:6px;background:#f8fafc;padding:0.7rem;border-radius:8px;border:1px solid var(--border);font-size:0.84rem;"></div>
                 <button type="submit" class="btn-gold">Rezervasyonu Tamamla</button>
             </form>
         </div>

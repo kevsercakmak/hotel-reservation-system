@@ -37,6 +37,9 @@ public class Misafir {
     @Column(name = "dogum_tarihi", nullable = false)
     private LocalDate dogumTarihi;
 
+    @Column(name = "adres", columnDefinition = "TEXT")
+    private String adres;
+
     @Column(name = "olusturma_tarihi", updatable = false)
     private LocalDateTime olusturmaTarihi;
 

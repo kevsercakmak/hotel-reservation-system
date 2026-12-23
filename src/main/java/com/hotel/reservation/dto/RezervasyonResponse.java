@@ -3,6 +3,7 @@ package com.hotel.reservation.dto;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Data
@@ -15,5 +16,6 @@ public class RezervasyonResponse {
     private LocalDate girisTarihi;
     private LocalDate cikisTarihi;
     private Integer kisiSayisi;
+    private BigDecimal toplamTutar;
     private String durum;
 }

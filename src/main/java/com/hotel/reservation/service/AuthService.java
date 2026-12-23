@@ -39,13 +39,31 @@ public class AuthService {
 
     @Transactional
     public AuthResponse kayitOl(RegisterRequest request) {
-        if (kullaniciRepository.existsByKullaniciAdi(request.getKullaniciAdi())) {
+        return kullaniciOlusturInternal(request, false);
+    }
+
+    @Transactional
+    public AuthResponse yetkiliKullaniciOlustur(RegisterRequest request) {
+        return kullaniciOlusturInternal(request, true);
+    }
+
+    private AuthResponse kullaniciOlusturInternal(RegisterRequest request, boolean yetkiliRollereIzinVer) {
+        String kullaniciAdi = request.getKullaniciAdi().trim();
+        if (request.getSifre() == null || request.getSifre().length() < 4) {
+            throw new IllegalArgumentException("Şifre en az 4 karakter olmalıdır.");
+        }
+        if (kullaniciRepository.existsByKullaniciAdi(kullaniciAdi)) {
             throw new IllegalArgumentException("Bu kullanıcı adı zaten alınmış.");
         }
 
-        String rol = request.getRol().toLowerCase().trim();
+        String rol = request.getRol() != null ? request.getRol().toLowerCase().trim() : "misafir";
+        if (!yetkiliRollereIzinVer && !"misafir".equals(rol)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Genel kayıt ekranından yalnızca misafir hesabı oluşturulabilir.");
+        }
+
         Kullanici kullanici = new Kullanici();
-        kullanici.setKullaniciAdi(request.getKullaniciAdi());
+        kullanici.setKullaniciAdi(kullaniciAdi);
         kullanici.setSifre(passwordEncoder.encode(request.getSifre()));
         kullanici.setRol(rol);
 
@@ -54,27 +72,37 @@ public class AuthService {
         if ("misafir".equals(rol)) {
             Misafir misafir;
             if (request.getMisafirId() != null && misafirRepository.existsById(request.getMisafirId())
-                    && kullaniciRepository.findAll().stream().noneMatch(k -> k.getMisafir() != null && k.getMisafir().getId().equals(request.getMisafirId()))) {
+                    && !kullaniciRepository.existsByMisafirId(request.getMisafirId())) {
                 misafir = misafirRepository.findById(request.getMisafirId()).orElseThrow();
             } else {
                 misafir = new Misafir();
-                misafir.setAd(request.getKullaniciAdi());
+                misafir.setAd(kullaniciAdi);
                 misafir.setSoyad("Misafir");
-                misafir.setKimlikNo("99" + String.format("%09d", System.nanoTime() % 1000000000L));
-                misafir.setTelefon("0555" + String.format("%07d", System.currentTimeMillis() % 10000000L));
-                misafir.setEposta(request.getKullaniciAdi() + "_" + benzersizEk + "@otel.com");
+                misafir.setKimlikNo("99" + String.format("%09d", Math.abs(System.nanoTime()) % 1000000000L));
+                misafir.setTelefon("0555" + String.format("%07d", Math.abs(System.currentTimeMillis()) % 10000000L));
+                misafir.setEposta(kullaniciAdi + "_" + benzersizEk + "@otel.com");
                 misafir.setDogumTarihi(LocalDate.of(1998, 1, 1));
                 misafir = misafirRepository.save(misafir);
             }
             kullanici.setMisafir(misafir);
         } else if ("yonetici".equals(rol) || "resepsiyon".equals(rol)) {
             Personel personel;
-            if (request.getPersonelId() != null && personelRepository.existsById(request.getPersonelId())) {
-                personel = personelRepository.findById(request.getPersonelId()).orElseThrow();
+            if (request.getPersonelId() != null) {
+                personel = personelRepository.findById(request.getPersonelId())
+                        .orElseThrow(() -> new IllegalArgumentException("Seçilen personel bulunamadı: #" + request.getPersonelId()));
+                if (kullaniciRepository.existsByPersonelId(request.getPersonelId())) {
+                    throw new IllegalStateException("Bu personel için zaten bir giriş hesabı mevcut.");
+                }
             } else {
+                String personelAd = (request.getAd() != null && !request.getAd().isBlank())
+                        ? request.getAd().trim()
+                        : kullaniciAdi;
+                String personelSoyad = (request.getSoyad() != null && !request.getSoyad().isBlank())
+                        ? request.getSoyad().trim()
+                        : ("resepsiyon".equals(rol) ? "Resepsiyon" : "Yönetici");
                 personel = new Personel();
-                personel.setAd(request.getKullaniciAdi());
-                personel.setSoyad("Personel");
+                personel.setAd(personelAd);
+                personel.setSoyad(personelSoyad);
                 personel.setGorev(rol);
                 personel.setIseGirisTarihi(LocalDate.now());
                 personel = personelRepository.save(personel);

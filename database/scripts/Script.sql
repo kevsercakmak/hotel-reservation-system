@@ -11,11 +11,11 @@ CREATE TABLE Misafir (
 );
 
 -- 2. Personel Tablosu
-CREATE TABLE Personel (
+CREATE TABLE IF NOT EXISTS Personel (
     id SERIAL PRIMARY KEY,
     ad VARCHAR(50) NOT NULL,
     soyad VARCHAR(50) NOT NULL,
-    gorev VARCHAR(30) NOT NULL CHECK (gorev IN ('resepsiyon', 'kat_gorevlisi', 'yonetici')),
+    gorev VARCHAR(30) NOT NULL CHECK (gorev IN ('resepsiyon', 'kat_gorevlisi', 'temizlik', 'teknik', 'mutfak', 'yonetici')),
     ise_giris_tarihi DATE NOT NULL DEFAULT CURRENT_DATE
 );
 
@@ -62,14 +62,14 @@ CREATE TABLE SezonFiyati (
 );
 
 -- 7. Rezervasyon Tablosu
-CREATE TABLE Rezervasyon (
+CREATE TABLE IF NOT EXISTS Rezervasyon (
     id SERIAL PRIMARY KEY,
     misafir_id INT NOT NULL REFERENCES Misafir(id),
     oda_id INT NOT NULL REFERENCES Oda(id),
     giris_tarihi DATE NOT NULL,
     cikis_tarihi DATE NOT NULL,
     kisi_sayisi INT NOT NULL CHECK (kisi_sayisi > 0),
-    durum VARCHAR(20) NOT NULL DEFAULT 'beklemede' CHECK (durum IN ('beklemede', 'onayli', 'iptal', 'tamamlandi')),
+    durum VARCHAR(20) NOT NULL DEFAULT 'beklemede' CHECK (durum IN ('beklemede', 'onayli', 'aktif', 'iptal', 'tamamlandi')),
     olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_rezervasyon_tarih CHECK (cikis_tarihi > giris_tarihi)
 );
@@ -164,15 +164,16 @@ DECLARE
 BEGIN
     SELECT oda_id INTO v_oda_id FROM Rezervasyon WHERE id = NEW.rezervasyon_id;
 
-    -- Check-in yapıldığında oda dolu, rezervasyon tamamlandı
+    -- Check-in yapıldığında oda dolu, rezervasyon aktif
     IF TG_OP = 'INSERT' THEN
         UPDATE Oda SET durum = 'dolu' WHERE id = v_oda_id;
-        UPDATE Rezervasyon SET durum = 'tamamlandi' WHERE id = NEW.rezervasyon_id;
-    
-    -- Check-out yapıldığında oda temizlikte
+        UPDATE Rezervasyon SET durum = 'aktif' WHERE id = NEW.rezervasyon_id;
+
+    -- Check-out yapıldığında oda temizlikte, rezervasyon tamamlandı
     ELSIF TG_OP = 'UPDATE' THEN
         IF OLD.gercek_cikis IS NULL AND NEW.gercek_cikis IS NOT NULL THEN
             UPDATE Oda SET durum = 'temizlikte' WHERE id = v_oda_id;
+            UPDATE Rezervasyon SET durum = 'tamamlandi' WHERE id = NEW.rezervasyon_id;
         END IF;
     END IF;
 
@@ -285,9 +286,43 @@ BEGIN
     v_ay_gun_sayisi := EXTRACT(DAY FROM v_ay_bitis);
 
     SELECT COUNT(*) INTO v_toplam_oda FROM Oda WHERE durum <> 'bakimda';
-    SELECT COUNT(*) INTO toplam_rezervasyon FROM Rezervasyon WHERE durum IN ('onayli', 'tamamlandi') AND (giris_tarihi <= v_ay_bitis AND cikis_tarihi >= v_ay_baslangic);
-    SELECT COALESCE(SUM(tutar), 0) INTO toplam_gelir FROM Odeme WHERE EXTRACT(YEAR FROM tarih) = p_yil AND EXTRACT(MONTH FROM tarih) = p_ay;
-    SELECT COALESCE(SUM(LEAST(cikis_tarihi, v_ay_bitis + 1) - GREATEST(giris_tarihi, v_ay_baslangic)), 0) INTO v_dolu_oda_gece FROM Rezervasyon WHERE durum IN ('onayli', 'tamamlandi') AND (giris_tarihi <= v_ay_bitis AND cikis_tarihi >= v_ay_baslangic);
+    SELECT COUNT(*) INTO toplam_rezervasyon FROM Rezervasyon WHERE durum IN ('onayli', 'aktif', 'tamamlandi') AND (giris_tarihi <= v_ay_bitis AND cikis_tarihi >= v_ay_baslangic);
+
+    SELECT
+        COALESCE((
+            SELECT SUM(tutar) FROM Odeme
+            WHERE COALESCE(iade_mi, false) = false
+              AND EXTRACT(YEAR FROM tarih) = p_yil
+              AND EXTRACT(MONTH FROM tarih) = p_ay
+        ), 0)
+        + COALESCE((
+            SELECT SUM(om.tutar) FROM odemeler om
+            WHERE om.durum = 'odendi'
+              AND EXTRACT(YEAR FROM om.odeme_tarihi) = p_yil
+              AND EXTRACT(MONTH FROM om.odeme_tarihi) = p_ay
+              AND NOT EXISTS (
+                  SELECT 1 FROM konaklama k
+                  JOIN odeme od ON od.konaklama_id = k.id
+                  WHERE k.rezervasyon_id = om.rezervasyon_id
+              )
+        ), 0)
+        + COALESCE((
+            SELECT SUM(COALESCE(r.toplam_tutar, 0)) FROM Rezervasyon r
+            WHERE r.durum IN ('onayli', 'aktif', 'tamamlandi')
+              AND r.giris_tarihi <= v_ay_bitis AND r.cikis_tarihi >= v_ay_baslangic
+              AND NOT EXISTS (
+                  SELECT 1 FROM konaklama k
+                  JOIN odeme od ON od.konaklama_id = k.id
+                  WHERE k.rezervasyon_id = r.id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM odemeler om
+                  WHERE om.rezervasyon_id = r.id AND om.durum = 'odendi'
+              )
+        ), 0)
+    INTO toplam_gelir;
+
+    SELECT COALESCE(SUM(LEAST(cikis_tarihi, v_ay_bitis + 1) - GREATEST(giris_tarihi, v_ay_baslangic)), 0) INTO v_dolu_oda_gece FROM Rezervasyon WHERE durum IN ('onayli', 'aktif', 'tamamlandi') AND (giris_tarihi <= v_ay_bitis AND cikis_tarihi >= v_ay_baslangic);
 
     IF (v_toplam_oda * v_ay_gun_sayisi) > 0 THEN
         doluluk_orani := ROUND((v_dolu_oda_gece::NUMERIC / (v_toplam_oda * v_ay_gun_sayisi)::NUMERIC) * 100, 2);
@@ -307,30 +342,34 @@ SELECT
     r.giris_tarihi,
     r.cikis_tarihi,
     CASE 
-        WHEN r.giris_tarihi = CURRENT_DATE THEN 'Giriş (Check-in)'
-        WHEN r.cikis_tarihi = CURRENT_DATE THEN 'Çıkış (Check-out)'
+        WHEN k.gercek_cikis::DATE = CURRENT_DATE OR r.cikis_tarihi = CURRENT_DATE THEN 'Çıkış (Check-out)'
+        WHEN k.gercek_giris::DATE = CURRENT_DATE OR r.giris_tarihi = CURRENT_DATE THEN 'Giriş (Check-in)'
         ELSE 'Konaklıyor'
     END AS hareket_turu,
     r.durum
 FROM Rezervasyon r
 JOIN Misafir m ON r.misafir_id = m.id
 JOIN Oda o ON r.oda_id = o.id
-WHERE r.giris_tarihi = CURRENT_DATE OR r.cikis_tarihi = CURRENT_DATE;
+LEFT JOIN Konaklama k ON k.rezervasyon_id = r.id
+WHERE r.giris_tarihi = CURRENT_DATE
+   OR r.cikis_tarihi = CURRENT_DATE
+   OR k.gercek_giris::DATE = CURRENT_DATE
+   OR k.gercek_cikis::DATE = CURRENT_DATE;
 
 CREATE OR REPLACE VIEW vw_oda_temizlik_durumu AS
-SELECT 
+SELECT DISTINCT ON (o.id)
     o.id AS oda_id,
     o.oda_numarasi,
     o.kat,
     ot.tip_adi,
     o.durum AS guncel_durum,
-    MAX(t.tarih) AS son_temizlik_tarihi,
+    t.tarih AS son_temizlik_tarihi,
     p.ad || ' ' || p.soyad AS son_temizleyen_personel
 FROM Oda o
 JOIN OdaTipi ot ON o.oda_tipi_id = ot.id
 LEFT JOIN TemizlikKaydi t ON o.id = t.oda_id AND t.durum = 'tamamlandi'
 LEFT JOIN Personel p ON t.personel_id = p.id
-GROUP BY o.id, o.oda_numarasi, o.kat, ot.tip_adi, o.durum, p.ad, p.soyad;
+ORDER BY o.id, t.tarih DESC NULLS LAST;
 
 -- 5. İNDEKSLER
 CREATE INDEX IF NOT EXISTS idx_rezervasyon_tarihler ON Rezervasyon (giris_tarihi, cikis_tarihi);
@@ -342,7 +381,9 @@ CREATE INDEX IF NOT EXISTS idx_misafir_eposta ON Misafir (eposta);
 INSERT INTO OdaTipi (tip_adi, kapasite, aciklama, temel_fiyat) VALUES
 ('Standart', 2, 'Çift kişilik standart oda', 1500.00),
 ('Deluxe', 3, 'Geniş balkonlu ve deniz manzaralı deluxe oda', 2500.00),
-('Suit', 4, 'Oturma odalı lüks suit', 4500.00)
+('Suit', 4, 'Oturma odalı lüks suit', 4500.00),
+('Aile Odası', 4, 'Geniş aileler için bağlantılı ferah oda', 3200.00),
+('Engelli Odası', 2, 'Engelsiz erişime tam uyumlu konforlu oda', 1500.00)
 ON CONFLICT (tip_adi) DO NOTHING;
 
 INSERT INTO SezonFiyati (oda_tipi_id, baslangic_tarihi, bitis_tarihi, gecelik_fiyat) VALUES
@@ -365,12 +406,16 @@ INSERT INTO Personel (ad, soyad, gorev, ise_giris_tarihi) VALUES
 ('Fatma', 'Çelik', 'kat_gorevlisi', '2024-02-15'),
 ('Zeynep', 'Öztürk', 'yonetici', '2023-11-01');
 
-INSERT INTO EkHizmet (hizmet_adi, birim_fiyat) VALUES
-('Açık Büfe Kahvaltı', 250.00),
-('Spa & Masaj', 800.00),
-('Havalimanı Transferi', 600.00),
-('Oda Servisi', 150.00),
-('Kapalı Otopark', 100.00);
+INSERT INTO EkHizmet (hizmet_adi, birim_fiyat, aciklama) VALUES
+('Spa', 500.00, 'Sauna, buhar odası ve spa alanı girişi'),
+('Masaj', 650.00, 'Profesyonel aromaterapi / İsveç masajı'),
+('Spa + Masaj Paketi', 950.00, 'Tam kapsamlı spa ve 60 dk masaj paketi'),
+('Oda Servisi', 200.00, '7/24 odaya yiyecek & içecek servisi'),
+('Ek Yatak', 500.00, 'Odaya ek konforlu yatak kurulumu'),
+('Geç Çıkış Ücreti', 400.00, '16:00''a kadar geç çıkış imkanı'),
+('Minibar', 250.00, 'Minibar içecek ve atıştırmalık paketi'),
+('Transfer Hizmeti', 600.00, 'Havalimanı / şehir içi VIP transfer')
+ON CONFLICT DO NOTHING;
 
 INSERT INTO Misafir (ad, soyad, kimlik_no, telefon, eposta, dogum_tarihi)
 SELECT 
@@ -409,13 +454,7 @@ ALTER TABLE Odeme DROP CONSTRAINT IF EXISTS odeme_odeme_turu_check;
 ALTER TABLE Odeme ADD CONSTRAINT odeme_odeme_turu_check
     CHECK (LOWER(odeme_turu) IN ('nakit', 'kart', 'havale', 'eft'));
 
--- 3. Ek hizmetler (mevcut 5 hizmetle çakışmayan yeni hizmetler)
-INSERT INTO EkHizmet (hizmet_adi, birim_fiyat) VALUES
-  ('Minibar', 250.00),
-  ('Çamaşırhane', 180.00),
-  ('Ek Yatak', 500.00),
-  ('Geç Çıkış Ücreti', 400.00)
-ON CONFLICT DO NOTHING;
+-- 3. Ek hizmetler yukarıdaki standart liste ile tanımlanmıştır.
 
 -- 4. Vardiya ve Kasa Takibi tablosu
 CREATE TABLE IF NOT EXISTS vardiya_kaydi (
@@ -429,5 +468,186 @@ CREATE TABLE IF NOT EXISTS vardiya_kaydi (
     durum VARCHAR(20) DEFAULT 'ACIK' CHECK (durum IN ('ACIK', 'KAPALI')),
     notlar TEXT
 );
+
+-- 5. Genişletilmiş Kolonlar (Mevcut veritabanları için idempotent güncelleme)
+ALTER TABLE Oda
+    ADD COLUMN IF NOT EXISTS metrekare INT DEFAULT 32,
+    ADD COLUMN IF NOT EXISTS yatak_tipi VARCHAR(60) DEFAULT 'Çift Kişilik Yatak',
+    ADD COLUMN IF NOT EXISTS manzara VARCHAR(100) DEFAULT 'Şehir Manzarası',
+    ADD COLUMN IF NOT EXISTS aciklama TEXT;
+
+ALTER TABLE Personel
+    ADD COLUMN IF NOT EXISTS telefon VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS vardiya VARCHAR(50) DEFAULT '08:00 - 16:00',
+    ADD COLUMN IF NOT EXISTS maas NUMERIC(10, 2) DEFAULT 28000.00,
+    ADD COLUMN IF NOT EXISTS aktif BOOLEAN DEFAULT TRUE;
+
+ALTER TABLE Personel DROP CONSTRAINT IF EXISTS personel_gorev_check;
+ALTER TABLE Personel ADD CONSTRAINT personel_gorev_check
+    CHECK (gorev IN ('resepsiyon', 'kat_gorevlisi', 'temizlik', 'teknik', 'mutfak', 'yonetici'));
+
+ALTER TABLE Rezervasyon DROP CONSTRAINT IF EXISTS rezervasyon_durum_check;
+ALTER TABLE Rezervasyon ADD CONSTRAINT rezervasyon_durum_check
+    CHECK (durum IN ('beklemede', 'onayli', 'aktif', 'iptal', 'tamamlandi'));
+
+ALTER TABLE Misafir
+    ADD COLUMN IF NOT EXISTS sadakat_puani INT DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS crm_notu TEXT,
+    ADD COLUMN IF NOT EXISTS kara_liste BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS adres TEXT;
+
+ALTER TABLE EkHizmet
+    ADD COLUMN IF NOT EXISTS aciklama TEXT;
+
+-- 6. Eksik Uygulama Tabloları (Görseller, Olanaklar, Değerlendirmeler, Kampanyalar, Operasyon, Audit)
+CREATE TABLE IF NOT EXISTS oda_gorselleri (
+    id SERIAL PRIMARY KEY,
+    oda_id INT NOT NULL REFERENCES Oda(id) ON DELETE CASCADE,
+    url VARCHAR(500) NOT NULL,
+    kategori VARCHAR(50) NOT NULL DEFAULT 'genel_gorunum',
+    sira INT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS olanaklar (
+    id SERIAL PRIMARY KEY,
+    ad VARCHAR(100) UNIQUE NOT NULL,
+    ikon VARCHAR(20) DEFAULT '✓'
+);
+
+CREATE TABLE IF NOT EXISTS oda_olanaklari (
+    oda_id INT NOT NULL REFERENCES Oda(id) ON DELETE CASCADE,
+    olanak_id INT NOT NULL REFERENCES olanaklar(id) ON DELETE CASCADE,
+    PRIMARY KEY (oda_id, olanak_id)
+);
+
+CREATE TABLE IF NOT EXISTS degerlendirmeler (
+    id SERIAL PRIMARY KEY,
+    kullanici_adi VARCHAR(100) NOT NULL,
+    oda_numarasi VARCHAR(20),
+    oda_id INT REFERENCES Oda(id) ON DELETE SET NULL,
+    rezervasyon_id INT REFERENCES Rezervasyon(id) ON DELETE SET NULL,
+    puan INT NOT NULL CHECK (puan BETWEEN 1 AND 5),
+    yorum TEXT NOT NULL,
+    yonetici_yaniti TEXT,
+    gorunur BOOLEAN NOT NULL DEFAULT TRUE,
+    tarih TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id SERIAL PRIMARY KEY,
+    kim VARCHAR(100) NOT NULL,
+    ne_yapti VARCHAR(100) NOT NULL,
+    detay TEXT,
+    ne_zaman TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS kampanyalar (
+    id SERIAL PRIMARY KEY,
+    kod VARCHAR(50) UNIQUE NOT NULL,
+    aciklama VARCHAR(255) NOT NULL,
+    indirim_orani INT NOT NULL CHECK (indirim_orani BETWEEN 1 AND 90),
+    aktif BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS odemeler (
+    id SERIAL PRIMARY KEY,
+    rezervasyon_id INT NOT NULL REFERENCES Rezervasyon(id) ON DELETE CASCADE,
+    tutar NUMERIC(10, 2) NOT NULL CHECK (tutar >= 0),
+    yontem VARCHAR(50) NOT NULL,
+    durum VARCHAR(30) NOT NULL DEFAULT 'odendi',
+    fatura_no VARCHAR(50) UNIQUE NOT NULL,
+    odeme_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS eposta_bildirimleri (
+    id SERIAL PRIMARY KEY,
+    alici_eposta VARCHAR(150) NOT NULL,
+    konu VARCHAR(255) NOT NULL,
+    icerik TEXT NOT NULL,
+    durum VARCHAR(30) NOT NULL DEFAULT 'KAYDEDILDI',
+    hata_mesaji TEXT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rezervasyon_ek_hizmet (
+    id SERIAL PRIMARY KEY,
+    rezervasyon_id INT NOT NULL REFERENCES Rezervasyon(id) ON DELETE CASCADE,
+    ek_hizmet_id INT NOT NULL REFERENCES EkHizmet(id),
+    adet INT NOT NULL DEFAULT 1 CHECK (adet > 0),
+    toplam_tutar NUMERIC(10, 2) NOT NULL CHECK (toplam_tutar >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS temizlik_gorevleri (
+    id SERIAL PRIMARY KEY,
+    oda_id INT NOT NULL REFERENCES Oda(id) ON DELETE CASCADE,
+    personel_id INT REFERENCES Personel(id) ON DELETE SET NULL,
+    durum VARCHAR(30) NOT NULL DEFAULT 'devam_ediyor',
+    notlar TEXT,
+    tarih TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ariza_talepleri (
+    id SERIAL PRIMARY KEY,
+    oda_id INT NOT NULL REFERENCES Oda(id) ON DELETE CASCADE,
+    personel_id INT REFERENCES Personel(id) ON DELETE SET NULL,
+    aciklama TEXT NOT NULL,
+    oncelik VARCHAR(20) NOT NULL DEFAULT 'orta',
+    durum VARCHAR(20) NOT NULL DEFAULT 'acik',
+    tarih TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE ariza_talepleri
+    ADD COLUMN IF NOT EXISTS personel_id INT REFERENCES Personel(id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS stok_kalemleri (
+    id SERIAL PRIMARY KEY,
+    urun_adi VARCHAR(100) UNIQUE NOT NULL,
+    kategori VARCHAR(50) NOT NULL,
+    miktar INT NOT NULL DEFAULT 0 CHECK (miktar >= 0),
+    kritik_esik INT NOT NULL DEFAULT 10
+);
+
+-- 7. Örnek Olanaklar, Kampanyalar ve Stok Verileri
+INSERT INTO olanaklar (ad, ikon) VALUES
+('Ücretsiz Wi-Fi', '📶'),
+('Klima', '❄️'),
+('Akıllı TV', '📺'),
+('Minibar', '🥤'),
+('Özel Balkon', '🌅'),
+('Kasa', '🔒'),
+('Kahve Makinesi', '☕'),
+('Saç Kurutma Makinesi', '💨'),
+('7/24 Oda Servisi', '🛎️'),
+('Çalışma Masası', '💻')
+ON CONFLICT (ad) DO NOTHING;
+
+INSERT INTO oda_olanaklari (oda_id, olanak_id)
+SELECT o.id, ol.id FROM Oda o CROSS JOIN olanaklar ol
+ON CONFLICT DO NOTHING;
+
+INSERT INTO kampanyalar (kod, aciklama, indirim_orani, aktif) VALUES
+('HOSGELDIN10', 'İlk rezervasyona özel %10 hoş geldin indirimi', 10, true),
+('ERKEN20', 'Erken rezervasyon %20 indirim kampanyası', 20, true)
+ON CONFLICT (kod) DO NOTHING;
+
+INSERT INTO stok_kalemleri (urun_adi, kategori, miktar, kritik_esik) VALUES
+('Minibar Su (0.5L)', 'Minibar', 120, 25),
+('Minibar Maden Suyu', 'Minibar', 90, 20),
+('Minibar Kola (330ml)', 'Minibar', 75, 20),
+('Minibar Meyve Suyu', 'Minibar', 70, 15),
+('Minibar Enerji İçeceği', 'Minibar', 45, 10),
+('Minibar Çikolata & Atıştırmalık', 'Minibar', 65, 15),
+('Minibar Kuruyemiş Paketi', 'Minibar', 55, 15),
+('Kahve Kapsülü', 'İçecek', 100, 25),
+('Bitki Çayı Çeşitleri', 'İçecek', 110, 25),
+('Banyo Havlusu', 'Tekstil', 80, 20),
+('El & Yüz Havlusu', 'Tekstil', 100, 25),
+('Bornoz', 'Tekstil', 40, 10),
+('Nevresim Takımı', 'Tekstil', 60, 15),
+('Şampuan & Duş Jeli Seti', 'Buklet', 150, 30),
+('Diş Fırçası & Macun Seti', 'Buklet', 120, 25),
+('Tek Kullanımlık Terlik', 'Buklet', 100, 20),
+('Sabun & Bakım Kiti', 'Buklet', 140, 30)
+ON CONFLICT (urun_adi) DO NOTHING;
 
 

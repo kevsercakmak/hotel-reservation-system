@@ -12,6 +12,11 @@ public class PageController {
         return "forward:/admin.html";
     }
 
+    @GetMapping("/resepsiyon")
+    public String resepsiyonSayfasi() {
+        return "forward:/resepsiyon.html";
+    }
+
     @GetMapping("/odalar/{id}")
     public String odaDetaySayfasi(@PathVariable Long id) {
         return "forward:/oda-detay.html";

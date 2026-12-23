@@ -18,7 +18,9 @@ public class RaporService {
     @SuppressWarnings("unchecked")
     public List<Object> gunlukGirisCikisRaporu() {
         List<Object[]> rows = entityManager
-                .createNativeQuery("SELECT * FROM vw_bugun_giris_cikis")
+                .createNativeQuery(
+                        "SELECT rezervasyon_id, misafir_adi, telefon, oda_numarasi, giris_tarihi, cikis_tarihi, hareket_turu, durum " +
+                        "FROM vw_bugun_giris_cikis")
                 .getResultList();
 
         List<Object> sonuc = new ArrayList<>();
@@ -26,10 +28,12 @@ public class RaporService {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("rezervasyonId", row[0]);
             item.put("misafirAdSoyad", row[1]);
-            item.put("odaNumarasi", row[2]);
-            item.put("girisTarihi", row[3]);
-            item.put("cikisTarihi", row[4]);
-            item.put("durum", row[5]);
+            item.put("telefon", row[2]);
+            item.put("odaNumarasi", row[3]);
+            item.put("girisTarihi", row[4]);
+            item.put("cikisTarihi", row[5]);
+            item.put("hareketTuru", row[6]);
+            item.put("durum", row[7]);
             sonuc.add(item);
         }
         return sonuc;
@@ -38,7 +42,9 @@ public class RaporService {
     @SuppressWarnings("unchecked")
     public List<Object> odaTemizlikDurumRaporu() {
         List<Object[]> rows = entityManager
-                .createNativeQuery("SELECT * FROM vw_oda_temizlik_durumu")
+                .createNativeQuery(
+                        "SELECT oda_id, oda_numarasi, kat, tip_adi, guncel_durum, son_temizlik_tarihi, son_temizleyen_personel " +
+                        "FROM vw_oda_temizlik_durumu")
                 .getResultList();
 
         List<Object> sonuc = new ArrayList<>();
@@ -50,6 +56,7 @@ public class RaporService {
             item.put("odaTipi", row[3]);
             item.put("durum", row[4]);
             item.put("sonTemizlikTarihi", row[5]);
+            item.put("sonTemizleyenPersonel", row[6]);
             sonuc.add(item);
         }
         return sonuc;

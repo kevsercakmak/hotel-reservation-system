@@ -27,7 +27,7 @@ Spring Boot, PostgreSQL ve modern web arayüzü (HTML5 / CSS3 / Vanilla JS) kull
 
 | Katman | Teknoloji |
 | :--- | :--- |
-| **Backend** | Java 25+, Spring Boot, Spring Security (JWT), Spring Data JPA |
+| **Backend** | Java 17+, Spring Boot, Spring Security (JWT), Spring Data JPA |
 | **Veritabanı** | PostgreSQL (Views, Stored Procedures, Triggers, Check Constraints) |
 | **Frontend** | HTML5, CSS3 (Responsive Grid/Flexbox), Vanilla JavaScript (Fetch API) |
 | **API Dokümantasyonu** | OpenAPI / Swagger UI |
@@ -38,6 +38,17 @@ Spring Boot, PostgreSQL ve modern web arayüzü (HTML5 / CSS3 / Vanilla JS) kull
 
 1. **Veritabanını Hazırlayın:**
    PostgreSQL üzerinde `hotel_db` veritabanını oluşturup `database/scripts/Script.sql` dosyasını çalıştırın.
-2. **Uygulamayı Başlatın:**
+2. **Yerel Yapılandırmayı Oluşturun:**
+   `src/main/resources/application-local.properties.example` dosyasını `application-local.properties` olarak kopyalayıp `DB_PASSWORD` (ve isteğe bağlı `jwt.secret`) değerini ayarlayın.
+3. **Uygulamayı Başlatın:**
    ```bash
    ./mvnw clean spring-boot:run
+   ```
+4. **Arayüzler:**
+   * Misafir Vitrini: `http://localhost:8080/`
+   * Resepsiyon Paneli: `http://localhost:8080/resepsiyon`
+   * Yönetici Paneli: `http://localhost:8080/admin`
+   * Swagger UI: `http://localhost:8080/swagger-ui.html`
+5. **Yönetici ve Resepsiyon Hesapları:**
+   * İlk açılışta sistemde hiç yönetici yoksa varsayılan olarak `zeynep_admin` / `admin123` oluşturulur.
+   * Resepsiyon hesapları Yönetici Paneli → **Personel & Vardiya → Resepsiyon / Yönetici Giriş Hesabı Oluştur** ekranından oluşturulur.

@@ -24,18 +24,14 @@ public class OdemeController {
             @RequestParam Long konaklamaId,
             @RequestParam BigDecimal tutar,
             @RequestParam String odemeTuru) {
-        try {
-            Odeme odeme = odemeService.odemeAl(konaklamaId, tutar, odemeTuru);
-            Map<String, Object> res = new HashMap<>();
-            res.put("mesaj", "Ödeme başarıyla alındı ve loglandı.");
-            res.put("odemeId", odeme.getId());
-            res.put("tutar", odeme.getTutar());
-            res.put("odemeTuru", odeme.getOdemeTuru());
-            res.put("tarih", odeme.getTarih());
-            return ResponseEntity.ok(res);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
-        }
+        Odeme odeme = odemeService.odemeAl(konaklamaId, tutar, odemeTuru);
+        Map<String, Object> res = new HashMap<>();
+        res.put("mesaj", "Ödeme başarıyla alındı ve loglandı.");
+        res.put("odemeId", odeme.getId());
+        res.put("tutar", odeme.getTutar());
+        res.put("odemeTuru", odeme.getOdemeTuru());
+        res.put("tarih", odeme.getTarih());
+        return ResponseEntity.ok(res);
     }
 
     @GetMapping("/konaklama/{konaklamaId}")

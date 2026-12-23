@@ -40,11 +40,21 @@ public class SecurityConfig {
                 // Kimlik doğrulama
                 .requestMatchers("/api/auth/**").permitAll()
                 // Misafir (giriş yapmamış) okuma izinleri
-                .requestMatchers(HttpMethod.GET, "/uploads/**", "/api/odalar/**", "/api/degerlendirmeler/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/uploads/**", "/api/odalar/**", "/api/degerlendirmeler/**", "/api/ek-hizmetler").permitAll()
                 // Yönetici özel uçları (sunucu tarafı sıkı kontrol)
                 .requestMatchers("/api/yonetici/**").hasRole("YONETICI")
                 // Personel + Resepsiyon + Yönetici operasyon uçları
-                .requestMatchers("/api/raporlar/**", "/api/checkout/**", "/api/operasyon/**", "/api/resepsiyon/**").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
+                .requestMatchers(
+                        "/api/raporlar/**",
+                        "/api/checkout/**",
+                        "/api/operasyon/**",
+                        "/api/resepsiyon/**",
+                        "/api/konaklamalar/**",
+                        "/api/personeller/**"
+                ).hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
+                .requestMatchers(HttpMethod.GET, "/api/rezervasyonlar").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
+                .requestMatchers(HttpMethod.POST, "/api/odemeler").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
+                .requestMatchers(HttpMethod.GET, "/api/odemeler/konaklama/**").hasAnyRole("PERSONEL", "RESEPSIYON", "YONETICI")
                 // Diğer tüm işlemler için giriş zorunlu
                 .anyRequest().authenticated()
             )

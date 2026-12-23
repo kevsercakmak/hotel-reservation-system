@@ -9,7 +9,10 @@ import com.hotel.reservation.repository.EkHizmetRepository;
 import com.hotel.reservation.repository.OdaRepository;
 import com.hotel.reservation.repository.OdaTipiRepository;
 import com.hotel.reservation.repository.PersonelRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class YoneticiService {
@@ -18,6 +21,9 @@ public class YoneticiService {
     private final OdaTipiRepository odaTipiRepository;
     private final EkHizmetRepository ekHizmetRepository;
     private final PersonelRepository personelRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public YoneticiService(OdaRepository odaRepository,
                            OdaTipiRepository odaTipiRepository,
@@ -30,6 +36,7 @@ public class YoneticiService {
     }
 
     // --- ODA CRUD ---
+    @Transactional
     public Oda odaEkle(OdaEkleGuncelleRequest request) {
         OdaTipi odaTipi = odaTipiRepository.findById(request.getOdaTipiId())
                 .orElseThrow(() -> new RuntimeException("Oda tipi bulunamadı: " + request.getOdaTipiId()));
@@ -39,7 +46,18 @@ public class YoneticiService {
         oda.setKat(request.getKat());
         oda.setOdaTipi(odaTipi);
         oda.setDurum(request.getDurum() != null ? request.getDurum() : "bos");
-        return odaRepository.save(oda);
+        Oda kaydedilen = odaRepository.save(oda);
+
+        if (entityManager != null && kaydedilen.getId() != null) {
+            try {
+                entityManager.createNativeQuery(
+                        "INSERT INTO oda_olanaklari (oda_id, olanak_id) " +
+                        "SELECT :oid, id FROM olanaklar ON CONFLICT DO NOTHING")
+                        .setParameter("oid", kaydedilen.getId())
+                        .executeUpdate();
+            } catch (Exception ignored) {}
+        }
+        return kaydedilen;
     }
 
     public Oda odaGuncelle(Long id, OdaEkleGuncelleRequest request) {

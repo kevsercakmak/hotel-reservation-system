@@ -17,10 +17,28 @@
         .cat-btn.active { background: var(--navy); color: var(--gold); }
 
         .main-photo-box {
-            position: relative; height: 400px; border-radius: 12px; overflow: hidden;
-            cursor: zoom-in; background: #0f172a;
+            position: relative; height: 420px; border-radius: 12px; overflow: hidden;
+            cursor: zoom-in; background: #f1f5f9; display: flex; align-items: center; justify-content: center;
         }
         .main-photo-box img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; }
+        .photo-nav-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            background: rgba(11,19,43,0.72); color: #fff; border: none;
+            width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+            font-size: 1.2rem; display: flex; align-items: center; justify-content: center;
+            z-index: 2;
+        }
+        .photo-nav-btn:hover { background: var(--gold); color: var(--navy); }
+        .photo-nav-btn.prev { left: 12px; }
+        .photo-nav-btn.next { right: 12px; }
+        .empty-photo-placeholder {
+            text-align: center; color: var(--muted); padding: 2rem; font-size: 0.95rem;
+        }
+        .card-pay-box {
+            background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+            padding: 0.85rem; display: flex; flex-direction: column; gap: 0.55rem;
+        }
+        .card-pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
         .photo-caption {
             position: absolute; bottom: 12px; left: 12px; background: rgba(11,19,43,0.82);
             color: #fff; padding: 0.35rem 0.85rem; border-radius: 6px; font-size: 0.82rem;
@@ -89,19 +107,14 @@
             <!-- SOL KOLON: KATEGORİLİ GALERİ + BİLGİLER + YORUMLAR -->
             <div>
                 <div class="card">
-                    <div class="cat-tabs" id="kategoriSekmeleri">
-                        <button class="cat-btn active" onclick="kategoriFiltrele('ALL', this)">Tümü</button>
-                        <button class="cat-btn" onclick="kategoriFiltrele('genel_gorunum', this)">Genel Görünüm</button>
-                        <button class="cat-btn" onclick="kategoriFiltrele('yatak_odasi', this)">Yatak Odası</button>
-                        <button class="cat-btn" onclick="kategoriFiltrele('banyo', this)">Banyo</button>
-                        <button class="cat-btn" onclick="kategoriFiltrele('lavabo', this)">Lavabo</button>
-                        <button class="cat-btn" onclick="kategoriFiltrele('balkon_manzara', this)">Balkon & Manzara</button>
-                        <button class="cat-btn" onclick="kategoriFiltrele('giris', this)">Giriş</button>
-                    </div>
-
-                    <div class="main-photo-box" onclick="lightboxAc()">
-                        <img id="anaGorsel" src="" alt="Oda Görseli">
-                        <div class="photo-caption" id="gorselEtiket">Büyütmek için tıklayın 🔍</div>
+                    <div class="main-photo-box" id="anaGorselKutu" onclick="lightboxAc()">
+                        <img id="anaGorsel" src="" alt="Oda Görseli" class="hidden">
+                        <div id="bosGorselAlani" class="empty-photo-placeholder hidden">
+                            Bu oda için henüz fotoğraf yüklenmemiş.
+                        </div>
+                        <button type="button" id="btnPrevPhoto" class="photo-nav-btn prev hidden" onclick="event.stopPropagation(); gorselGez(-1)" aria-label="Önceki">‹</button>
+                        <button type="button" id="btnNextPhoto" class="photo-nav-btn next hidden" onclick="event.stopPropagation(); gorselGez(1)" aria-label="Sonraki">›</button>
+                        <div class="photo-caption hidden" id="gorselEtiket">Büyütmek için tıklayın 🔍</div>
                     </div>
 
                     <div class="thumb-strip" id="kucukResimler"></div>
@@ -159,6 +172,13 @@
                         <label>Kişi Sayısı</label>
                         <input type="number" id="detayKisi" value="2" min="1" max="6" required>
 
+                        <label>Telefon Numarası</label>
+                        <input type="tel" id="detayTelefon" placeholder="Örn: 0555 123 45 67" autocomplete="off" required>
+                        <label>E-posta Adresi</label>
+                        <input type="email" id="detayEposta" placeholder="Örn: ad.soyad@mail.com" autocomplete="off" required>
+                        <label>Adres</label>
+                        <textarea id="detayAdres" rows="2" placeholder="Açık adresinizi girin..." required></textarea>
+
                         <label>Ekstra Hizmetler (Opsiyonel)</label>
                         <div id="ekHizmetSecimKutusu" style="display:flex;flex-direction:column;gap:6px;background:#f8fafc;padding:0.75rem;border-radius:8px;border:1px solid var(--border);font-size:0.84rem;"></div>
 
@@ -169,11 +189,30 @@
                         </div>
 
                         <label>Ödeme Yöntemi</label>
-                        <select id="odemeYontemiSec">
+                        <select id="odemeYontemiSec" onchange="odemeYontemiDegisti()">
                             <option value="kredi_karti">Online Kredi Kartı</option>
                             <option value="kapora">%30 Kapora (Kalanı Otelde)</option>
                             <option value="kapida_odeme">Otelde / Kapıda Ödeme</option>
                         </select>
+
+                        <div id="kartBilgiKutusu" class="card-pay-box">
+                            <strong style="font-size:0.84rem;color:var(--navy);">💳 Kart Bilgileri</strong>
+                            <small id="kaporaNotu" class="hidden" style="color:#0369a1;"></small>
+                            <label>Kart Üzerindeki Ad Soyad</label>
+                            <input type="text" id="kartSahibi" placeholder="Örn: ZEHRA DEMİR" autocomplete="off">
+                            <label>Kart Numarası</label>
+                            <input type="text" id="kartNo" placeholder="0000 0000 0000 0000" maxlength="19" oninput="kartNoFormatla(this)" autocomplete="off">
+                            <div class="card-pay-row">
+                                <div>
+                                    <label>Son Kullanma (AA/YY)</label>
+                                    <input type="text" id="kartSkt" placeholder="12/28" maxlength="5" oninput="kartSktFormatla(this)" autocomplete="off">
+                                </div>
+                                <div>
+                                    <label>CVV / CVC</label>
+                                    <input type="password" id="kartCvv" placeholder="•••" maxlength="4" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="summary-box" id="fiyatHesapKutusu">Tarih seçerek toplam tutarı görün.</div>
                         <button type="submit" class="btn-gold" style="font-size:1rem;">Rezervasyon Yap</button>

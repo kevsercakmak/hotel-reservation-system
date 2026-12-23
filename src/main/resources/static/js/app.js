@@ -1,28 +1,107 @@
 let token = localStorage.getItem("jwt_token") || "";
 let currentUser = localStorage.getItem("jwt_user") || "";
 let currentRole = localStorage.getItem("jwt_role") || "";
+let currentMisafirId = localStorage.getItem("jwt_misafir_id") || "";
 let tumOdalar = [];
 
-// Odaya ait özel görsel yoksa kullanılacak yedek görsel havuzu
+// Odaya ait özel görsel yoksa kullanılacak yerel yedek görsel havuzu
 const ODA_GORSELLERI = {
-    Standart: [],
-    Deluxe: [],
-    Suit: []
+    Standart: [
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (1).jpeg",
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (5).jpeg"
+    ],
+    Deluxe: [
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (2).jpeg",
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (7).jpeg"
+    ],
+    Suit: [
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (3).jpeg",
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (8).jpeg"
+    ],
+    "Aile Odası": [
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (4).jpeg",
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29 (9).jpeg"
+    ],
+    "Engelli Odası": [
+        "/images/otel/Gemini_Generated_Image_3de41ba31445af29.jpeg"
+    ]
 };
 
-document.addEventListener("DOMContentLoaded", () => {
+function escapeHtml(value) {
+    if (value === null || value === undefined) return "";
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function getBugunStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function getVarsayilanTarihler() {
     const today = new Date();
     const out = new Date(today);
     out.setDate(out.getDate() + 2);
-    const girisEl = document.getElementById("girisTarihi");
-    const cikisEl = document.getElementById("cikisTarihi");
-    if (girisEl) girisEl.value = today.toISOString().split("T")[0];
-    if (cikisEl) cikisEl.value = out.toISOString().split("T")[0];
+    const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    return {
+        giris: fmt(today),
+        cikis: fmt(out)
+    };
+}
 
+function tarihleriDogrula(giris, cikis, uyariGoster = true) {
+    const bugun = getBugunStr();
+    if (!giris || !cikis) {
+        if (uyariGoster) showToast("Lütfen giriş ve çıkış tarihlerini seçin.", true);
+        return false;
+    }
+    if (giris < bugun) {
+        if (uyariGoster) showToast("Giriş tarihi bugünden önce olamaz!", true);
+        return false;
+    }
+    if (cikis <= giris) {
+        if (uyariGoster) showToast("Çıkış tarihi giriş tarihinden sonra olmalıdır!", true);
+        return false;
+    }
+    return true;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const { giris, cikis } = getVarsayilanTarihler();
+    ["girisTarihi", "homeGiris"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.value = giris; el.min = giris; }
+    });
+    ["cikisTarihi", "homeCikis"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.value = cikis; el.min = giris; }
+    });
+
+    misafirIdInputlariniSenkronizeEt();
     renderAuthAndWorkspace();
     odalarGetir();
     degerlendirmeleriGetir();
+    initHeroSlider();
 });
+
+function misafirIdInputlariniSenkronizeEt() {
+    const isGuest = token && !currentRole.toLowerCase().includes("yonetici") && !currentRole.toLowerCase().includes("resepsiyon");
+    const modalMis = document.getElementById("modalMisafirId");
+    const guestMis = document.getElementById("guestMisafirId");
+    if (currentMisafirId) {
+        if (modalMis) modalMis.value = currentMisafirId;
+        if (guestMis) guestMis.value = currentMisafirId;
+    }
+    if (modalMis) modalMis.readOnly = Boolean(isGuest && currentMisafirId);
+    if (guestMis) guestMis.readOnly = Boolean(isGuest && currentMisafirId);
+}
 
 function showToast(msg, isError = false) {
     const t = document.getElementById("toast");
@@ -49,8 +128,8 @@ function renderAuthAndWorkspace() {
 
             authBox.innerHTML = `
                 <div style="margin-bottom:8px;">
-                    <div style="font-size:0.84rem;color:#ffffff;font-weight:600;">${currentUser}</div>
-                    <span style="font-size:0.72rem;color:#d4af37;display:block;">${rolEtiket}</span>
+                    <div style="font-size:0.84rem;color:#ffffff;font-weight:600;">${escapeHtml(currentUser)}</div>
+                    <span style="font-size:0.72rem;color:#d4af37;display:block;">${escapeHtml(rolEtiket)}</span>
                 </div>
                 <button class="btn-outline" style="width:100%;padding:0.45rem;border-radius:6px;" onclick="logout()">Çıkış Yap</button>
             `;
@@ -62,11 +141,11 @@ function renderAuthAndWorkspace() {
         }
     }
 
-   const rol = currentRole.toLowerCase();
+    const rol = currentRole.toLowerCase();
     if (token && (rol.includes("yonetici") || rol.includes("admin"))) {
         window.location.href = "/admin";
     } else if (token && (rol.includes("resepsiyon") || rol.includes("personel"))) {
-        window.location.href = "/resepsiyon.html";
+        window.location.href = "/resepsiyon";
     } else {
         switchMode("guest");
     }
@@ -95,28 +174,43 @@ function switchMode(mode) {
         const adminBtn = (token && currentRole.toLowerCase().includes("yonetici"))
             ? `<button class="nav-btn" style="color:#d4af37;" onclick="window.location.href='/admin'">⚙ Yönetici Paneli</button>`
             : "";
-       navMenu.innerHTML = `
-            <button class="nav-btn active" onclick="showGuestTab('anasayfa', this)">Ana Sayfa</button>
-            <button class="nav-btn" onclick="showGuestTab('odalar', this)">Odalarımız</button>
-            <button class="nav-btn" onclick="showGuestTab('rezervasyonlar', this)">Rezervasyonlarım</button>
-            <button class="nav-btn" onclick="showGuestTab('yorumlar', this)">Puan &amp; Yorumlar</button>
+        navMenu.innerHTML = `
+            <button class="nav-btn" data-tab="anasayfa" onclick="showGuestTab('anasayfa', this)">Ana Sayfa</button>
+            <button class="nav-btn" data-tab="odalar" onclick="showGuestTab('odalar', this)">Odalarımız</button>
+            <button class="nav-btn" data-tab="rezervasyonlar" onclick="showGuestTab('rezervasyonlar', this)">Rezervasyonlarım</button>
+            <button class="nav-btn" data-tab="yorumlar" onclick="showGuestTab('yorumlar', this)">Puan &amp; Yorumlar</button>
             ${adminBtn}
         `;
+        const hashTab = (window.location.hash || "").replace("#", "");
+        const savedTab = ["anasayfa", "odalar", "rezervasyonlar", "yorumlar"].includes(hashTab)
+            ? hashTab
+            : (sessionStorage.getItem("guest_active_tab") || "anasayfa");
+        const activeBtn = navMenu.querySelector(`.nav-btn[data-tab="${savedTab}"]`) || navMenu.querySelector(".nav-btn");
+        showGuestTab(savedTab, activeBtn);
     }
 }
 
 function showGuestTab(tab, btn) {
+    const gecerliSekmeler = ["anasayfa", "odalar", "rezervasyonlar", "yorumlar"];
+    const hedefSekme = gecerliSekmeler.includes(tab) ? tab : "anasayfa";
+
     document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    const target = document.getElementById("guest-tab-" + tab);
+    const target = document.getElementById("guest-tab-" + hedefSekme);
     if (target) target.classList.add("active");
-    if (btn) btn.classList.add("active");
+    const activeBtn = btn || document.querySelector(`#navMenu .nav-btn[data-tab="${hedefSekme}"]`);
+    if (activeBtn) activeBtn.classList.add("active");
 
-    const hero = document.querySelector(".hero-banner");
-    if (hero) hero.style.display = (tab === "odalar") ? "" : "none";
+    try {
+        sessionStorage.setItem("guest_active_tab", hedefSekme);
+        if (window.location.hash !== "#" + hedefSekme) {
+            history.replaceState(null, "", "#" + hedefSekme);
+        }
+    } catch (e) {}
 
-    if (tab === "rezervasyonlar" && token) misafirRezervasyonlariGetir();
-    if (tab === "yorumlar") degerlendirmeleriGetir();
+    if (hedefSekme === "odalar" && (!Array.isArray(tumOdalar) || !tumOdalar.length)) odalarGetir();
+    if (hedefSekme === "rezervasyonlar" && token) misafirRezervasyonlariGetir();
+    if (hedefSekme === "yorumlar") degerlendirmeleriGetir();
 }
 
 function showAdminSub(sub, btn) {
@@ -166,24 +260,27 @@ async function loginYap(e) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ kullaniciAdi, sifre })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Kullanıcı adı veya şifre hatalı.");
 
         token = data.token;
         currentUser = data.kullaniciAdi || kullaniciAdi;
-        currentRole = data.rol || (kullaniciAdi.includes("admin") ? "yonetici" : "misafir");
+        currentRole = data.rol || "misafir";
+        currentMisafirId = data.misafirId ? String(data.misafirId) : "";
 
         localStorage.setItem("jwt_token", token);
         localStorage.setItem("jwt_user", currentUser);
         localStorage.setItem("jwt_role", currentRole);
-        if (data.misafirId) {
-            localStorage.setItem("jwt_misafir_id", data.misafirId);
-            const modalMis = document.getElementById("modalMisafirId");
-            const guestMis = document.getElementById("guestMisafirId");
-            if (modalMis) modalMis.value = data.misafirId;
-            if (guestMis) guestMis.value = data.misafirId;
+        if (currentMisafirId) {
+            localStorage.setItem("jwt_misafir_id", currentMisafirId);
+        } else {
+            localStorage.removeItem("jwt_misafir_id");
+        }
+        if (data.personelId) {
+            localStorage.setItem("jwt_personel_id", String(data.personelId));
         }
 
+        misafirIdInputlariniSenkronizeEt();
         closeAuthModal();
         renderAuthAndWorkspace();
         showToast("Hoş geldiniz, " + currentUser);
@@ -209,24 +306,22 @@ async function registerYap(e) {
                 misafirId: null
             })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Kayıt işlemi başarısız.");
 
         token = data.token;
         currentUser = data.kullaniciAdi || kullaniciAdi;
         currentRole = data.rol || rol;
+        currentMisafirId = data.misafirId ? String(data.misafirId) : "";
 
         localStorage.setItem("jwt_token", token);
         localStorage.setItem("jwt_user", currentUser);
         localStorage.setItem("jwt_role", currentRole);
-        if (data.misafirId) {
-            localStorage.setItem("jwt_misafir_id", data.misafirId);
-            const modalMis = document.getElementById("modalMisafirId");
-            const guestMis = document.getElementById("guestMisafirId");
-            if (modalMis) modalMis.value = data.misafirId;
-            if (guestMis) guestMis.value = data.misafirId;
+        if (currentMisafirId) {
+            localStorage.setItem("jwt_misafir_id", currentMisafirId);
         }
 
+        misafirIdInputlariniSenkronizeEt();
         closeAuthModal();
         renderAuthAndWorkspace();
         showToast("Hesabınız oluşturuldu! Hoş geldiniz, " + currentUser);
@@ -236,10 +331,16 @@ async function registerYap(e) {
 }
 
 function logout() {
-    token = ""; currentUser = ""; currentRole = "";
+    token = "";
+    currentUser = "";
+    currentRole = "";
+    currentMisafirId = "";
     localStorage.removeItem("jwt_token");
     localStorage.removeItem("jwt_user");
     localStorage.removeItem("jwt_role");
+    localStorage.removeItem("jwt_misafir_id");
+    localStorage.removeItem("jwt_personel_id");
+    misafirIdInputlariniSenkronizeEt();
     renderAuthAndWorkspace();
     showToast("Oturum kapatıldı.");
 }
@@ -261,8 +362,46 @@ async function odalarGetir() {
     }
 }
 
+async function odalariTariheGoreAra() {
+    const giris = document.getElementById("girisTarihi")?.value;
+    const cikis = document.getElementById("cikisTarihi")?.value;
+    const tip = document.getElementById("filtreOdaTipi")?.value || "ALL";
+    const durum = document.getElementById("filtreDurum")?.value || "ALL";
+
+    if ((giris || cikis) && !tarihleriDogrula(giris, cikis, true)) {
+        return;
+    }
+
+    const params = new URLSearchParams();
+    if (giris) params.append("giris", giris);
+    if (cikis) params.append("cikis", cikis);
+    if (tip && tip !== "ALL") params.append("tip", tip);
+    if (durum && durum !== "ALL") params.append("durum", durum);
+
+    try {
+        const res = await fetch(`/api/odalar/ara?${params.toString()}`);
+        const data = await res.json().catch(() => []);
+        if (!res.ok) throw new Error(data.message || "Müsait odalar aranamadı.");
+        tumOdalar = Array.isArray(data) ? data : [];
+        odalarFiltrele();
+    } catch (err) {
+        showToast(err.message, true);
+    }
+}
+
 function odaDetayinaGit(odaId) {
     window.location.href = `/oda-detay.html?id=${odaId}`;
+}
+
+function resolveOdaGorseli(oda, tip) {
+    const ozelGorsel = (Array.isArray(oda.gorseller) && oda.gorseller.length > 0 && oda.gorseller[0].url)
+        ? oda.gorseller[0].url
+        : (oda.kapakUrl || oda.kapakGorselUrl || oda.gorselUrl || "");
+    if (ozelGorsel) return ozelGorsel;
+
+    const havuz = ODA_GORSELLERI[tip] || ODA_GORSELLERI.Standart;
+    const idx = Math.abs(Number(oda.id) || 0) % havuz.length;
+    return havuz[idx];
 }
 
 function odalarFiltrele() {
@@ -270,7 +409,7 @@ function odalarFiltrele() {
     const durumFiltre = document.getElementById("filtreDurum")?.value || "ALL";
 
     const filtreli = (Array.isArray(tumOdalar) ? tumOdalar : []).filter(o => {
-        const tipAd = o.odaTipi ? o.odaTipi.tipAdi : "Standart";
+        const tipAd = o.tipAdi || (o.odaTipi ? o.odaTipi.tipAdi : "Standart");
         const tipUygun = tipFiltre === "ALL" || tipAd.toLowerCase().includes(tipFiltre.toLowerCase());
         const durumUygun = durumFiltre === "ALL" || o.durum === durumFiltre;
         return tipUygun && durumUygun;
@@ -281,47 +420,49 @@ function odalarFiltrele() {
     const grid = document.getElementById("roomsGrid");
     if (!grid) return;
 
+    if (!filtreli.length) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;"><p class="muted">Seçilen kriterlere uygun müsait oda bulunamadı.</p></div>`;
+        return;
+    }
+
     grid.innerHTML = filtreli.map(o => {
-        const tip = o.odaTipi ? o.odaTipi.tipAdi : "Standart";
-        const fiyat = o.odaTipi ? o.odaTipi.temelFiyat : 1500;
-        const kapasite = o.odaTipi ? o.odaTipi.kapasite : 2;
-        const gorselHavuzu = ODA_GORSELLERI[tip] || ODA_GORSELLERI.Standart;
-        const ozelGorsel = (Array.isArray(o.gorseller) && o.gorseller.length > 0 && o.gorseller[0].url)
-            ? o.gorseller[0].url
-            : (o.kapakGorselUrl || o.gorselUrl || "");
-        const imgUrl = ozelGorsel || gorselHavuzu[o.id % gorselHavuzu.length];
+        const tip = o.tipAdi || (o.odaTipi ? o.odaTipi.tipAdi : "Standart");
+        const fiyat = o.temelFiyat ?? (o.odaTipi ? o.odaTipi.temelFiyat : 1500);
+        const kapasite = o.kapasite ?? (o.odaTipi ? o.odaTipi.kapasite : 2);
+        const aciklama = o.aciklama || o.odaTipi?.aciklama || "Modern tasarımlı, konforlu ve ferah otel odası.";
+        const imgUrl = resolveOdaGorseli(o, tip);
         const bosMu = o.durum === "bos";
 
         return `
-        <div class="room-card" style="cursor:pointer;" onclick="odaDetayinaGit(${o.id})">
+        <div class="room-card" style="cursor:pointer;" onclick="odaDetayinaGit(${Number(o.id)})">
             <div class="room-img-wrap">
-                <img src="${imgUrl}" alt="Oda ${o.odaNumarasi}">
+                <img src="${escapeHtml(imgUrl)}" alt="Oda ${escapeHtml(o.odaNumarasi)}">
                 <span class="room-badge ${bosMu ? 'status-bos' : 'status-dolu'}">
-                    ${bosMu ? 'Müsait' : o.durum}
+                    ${bosMu ? 'Müsait' : escapeHtml(o.durum)}
                 </span>
             </div>
             <div class="room-body">
                 <div>
                     <div class="room-title-row">
-                        <h4>Oda ${o.odaNumarasi} • ${tip}</h4>
-                        <small style="color:#64748b;">${o.kat}. Kat</small>
+                        <h4>Oda ${escapeHtml(o.odaNumarasi)} • ${escapeHtml(tip)}</h4>
+                        <small style="color:#64748b;">${escapeHtml(o.kat)}. Kat</small>
                     </div>
                     <p style="color:#64748b;font-size:0.84rem;margin:6px 0;">
-                        ${o.aciklama || o.odaTipi?.aciklama || 'Modern tasarımlı, konforlu ve ferah otel odası.'}
+                        ${escapeHtml(aciklama)}
                     </p>
                     <div class="amenities">
-                        <span class="amenity-tag">Maks. ${kapasite} Kişi</span>
+                        <span class="amenity-tag">Maks. ${escapeHtml(kapasite)} Kişi</span>
                         <span class="amenity-tag">Ücretsiz Wi-Fi</span>
                         <span class="amenity-tag">Kahvaltı Dahil</span>
                     </div>
                 </div>
                 <div class="room-footer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <span class="price">${fiyat} ₺ <small style="font-weight:400;font-size:0.75rem;">/ gece</small></span>
+                    <span class="price">${escapeHtml(fiyat)} ₺ <small style="font-weight:400;font-size:0.75rem;">/ gece</small></span>
                     <div style="display:flex;gap:6px;">
-                        <button type="button" class="btn-outline" style="padding:0.45rem 0.8rem;" onclick="event.stopPropagation(); odaDetayinaGit(${o.id})">
+                        <button type="button" class="btn-outline" style="padding:0.45rem 0.8rem;" onclick="event.stopPropagation(); odaDetayinaGit(${Number(o.id)})">
                             Detaylar
                         </button>
-                        <button type="button" class="btn-gold" style="padding:0.45rem 0.9rem;" onclick="event.stopPropagation(); rezModalAc(${o.id}, '${o.odaNumarasi}', '${tip}', ${fiyat})">
+                        <button type="button" class="btn-gold" style="padding:0.45rem 0.9rem;" onclick="event.stopPropagation(); rezModalAc(${Number(o.id)}, '${escapeHtml(o.odaNumarasi)}', '${escapeHtml(tip)}', ${Number(fiyat)}, ${Number(kapasite)})">
                             Rezerve Et
                         </button>
                     </div>
@@ -331,37 +472,124 @@ function odalarFiltrele() {
     }).join("");
 }
 
-function rezModalAc(odaId, odaNo, tip, fiyat) {
+function rezModalAc(odaId, odaNo, tip, fiyat, kapasite = 6) {
     if (!token) {
         openAuthModal("login");
         showToast("Rezervasyon yapmak için lütfen giriş yapın veya kayıt olun.", true);
         return;
     }
-    const giris = document.getElementById("girisTarihi").value;
-    const cikis = document.getElementById("cikisTarihi").value;
-    const gun = Math.max(1, Math.round((new Date(cikis) - new Date(giris)) / (1000 * 60 * 60 * 24)));
-    const toplam = gun * fiyat;
+    const varsayilan = getVarsayilanTarihler();
+    const giris = document.getElementById("girisTarihi")?.value || document.getElementById("homeGiris")?.value || varsayilan.giris;
+    const cikis = document.getElementById("cikisTarihi")?.value || document.getElementById("homeCikis")?.value || varsayilan.cikis;
 
     document.getElementById("seciliOdaId").value = odaId;
+    document.getElementById("seciliOdaFiyat").value = fiyat;
+    document.getElementById("modalGirisTarihi").value = giris;
+    document.getElementById("modalGirisTarihi").min = varsayilan.giris;
+    document.getElementById("modalCikisTarihi").value = cikis;
+    document.getElementById("modalCikisTarihi").min = varsayilan.giris;
+
+    const kisiInput = document.getElementById("modalKisiSayisi");
+    kisiInput.max = kapasite;
+    if (Number(kisiInput.value) > kapasite) kisiInput.value = kapasite;
+
+    misafirIdInputlariniSenkronizeEt();
     document.getElementById("rezModalBaslik").textContent = `Oda ${odaNo} (${tip}) Rezervasyonu`;
-    document.getElementById("rezOzetKutu").innerHTML = `
-        <strong>Giriş:</strong> ${giris} &nbsp;|&nbsp; <strong>Çıkış:</strong> ${cikis}<br>
-        <strong>Konaklama Süresi:</strong> ${gun} Gece<br>
-        <strong>Tahmini Toplam Tutar:</strong> <span style="color:#0b132b;font-weight:700;">${toplam} ₺</span>
-    `;
+    const telEl = document.getElementById("modalTelefon");
+    const epEl = document.getElementById("modalEposta");
+    const adrEl = document.getElementById("modalAdres");
+    if (telEl) telEl.value = "";
+    if (epEl) epEl.value = "";
+    if (adrEl) adrEl.value = "";
+
+    modalEkHizmetleriYukle();
+    rezModalOzetGuncelle();
     document.getElementById("rezModal").classList.remove("hidden");
+}
+
+async function modalEkHizmetleriYukle() {
+    const box = document.getElementById("modalEkHizmetKutusu");
+    if (!box) return;
+    try {
+        const res = await fetch("/api/ek-hizmetler");
+        if (!res.ok) {
+            box.innerHTML = `<span class="muted">Ek hizmetler yüklenemedi.</span>`;
+            return;
+        }
+        const list = await res.json();
+        if (!Array.isArray(list) || !list.length) {
+            box.innerHTML = `<span class="muted">Ekstra hizmet bulunmuyor.</span>`;
+            return;
+        }
+        box.innerHTML = list.map(h => `
+            <label style="display:flex;align-items:center;justify-content:space-between;font-weight:400;cursor:pointer;">
+                <span><input type="checkbox" class="modal-ek-hizmet-cb" value="${Number(h.id)}" data-fiyat="${Number(h.fiyat)}" onchange="rezModalOzetGuncelle()" style="width:auto;margin-right:6px;"> ${escapeHtml(h.ad)}</span>
+                <strong>+${escapeHtml(h.fiyat)} ₺</strong>
+            </label>
+        `).join("");
+        rezModalOzetGuncelle();
+    } catch (e) {
+        box.innerHTML = `<span class="muted">Ek hizmetler yüklenemedi.</span>`;
+    }
+}
+
+function rezModalOzetGuncelle() {
+    const giris = document.getElementById("modalGirisTarihi").value;
+    const cikis = document.getElementById("modalCikisTarihi").value;
+    const fiyat = parseFloat(document.getElementById("seciliOdaFiyat").value || "0");
+    if (!tarihleriDogrula(giris, cikis, false)) {
+        const mesaj = (giris && giris < getBugunStr())
+            ? "Giriş tarihi bugünden önce olamaz!"
+            : "Çıkış tarihi giriş tarihinden sonra olmalıdır!";
+        document.getElementById("rezOzetKutu").innerHTML = `<span style="color:#dc2626;font-weight:600;">${mesaj}</span>`;
+        return;
+    }
+    const gun = Math.round((new Date(cikis) - new Date(giris)) / (1000 * 60 * 60 * 24));
+    const odaToplam = gun * fiyat;
+    let ekToplam = 0;
+    document.querySelectorAll(".modal-ek-hizmet-cb:checked").forEach(cb => {
+        ekToplam += parseFloat(cb.dataset.fiyat || "0");
+    });
+    const genelToplam = odaToplam + ekToplam;
+    document.getElementById("rezOzetKutu").innerHTML = `
+        <strong>Giriş:</strong> ${escapeHtml(giris)} &nbsp;|&nbsp; <strong>Çıkış:</strong> ${escapeHtml(cikis)}<br>
+        <strong>Konaklama (${gun} Gece):</strong> ${odaToplam.toFixed(2)} ₺<br>
+        <strong>Ek Hizmetler:</strong> ${ekToplam.toFixed(2)} ₺<br>
+        <strong>Toplam Tutar:</strong> <span style="color:#0b132b;font-weight:700;">${genelToplam.toFixed(2)} ₺</span>
+    `;
 }
 
 function closeRezModal() { document.getElementById("rezModal").classList.add("hidden"); }
 
 async function rezervasyonOnayla(e) {
     e.preventDefault();
+    const girisTarihi = document.getElementById("modalGirisTarihi").value;
+    const cikisTarihi = document.getElementById("modalCikisTarihi").value;
+    if (!tarihleriDogrula(girisTarihi, cikisTarihi, true)) {
+        return;
+    }
+
+    const telefon = document.getElementById("modalTelefon")?.value?.trim() || "";
+    const eposta = document.getElementById("modalEposta")?.value?.trim() || "";
+    const adres = document.getElementById("modalAdres")?.value?.trim() || "";
+    if (!telefon || !eposta || !adres) {
+        showToast("Lütfen telefon numarası, e-posta ve adres bilgilerinizi eksiksiz girin.", true);
+        return;
+    }
+
+    const ekHizmetIds = [];
+    document.querySelectorAll(".modal-ek-hizmet-cb:checked").forEach(cb => ekHizmetIds.push(parseInt(cb.value, 10)));
+
     const payload = {
-        misafirId: parseInt(document.getElementById("modalMisafirId").value),
-        odaId: parseInt(document.getElementById("seciliOdaId").value),
-        girisTarihi: document.getElementById("girisTarihi").value,
-        cikisTarihi: document.getElementById("cikisTarihi").value,
-        kisiSayisi: parseInt(document.getElementById("modalKisiSayisi").value)
+        misafirId: parseInt(document.getElementById("modalMisafirId").value, 10),
+        odaId: parseInt(document.getElementById("seciliOdaId").value, 10),
+        girisTarihi,
+        cikisTarihi,
+        kisiSayisi: parseInt(document.getElementById("modalKisiSayisi").value, 10),
+        telefon,
+        eposta,
+        adres,
+        ekHizmetIds
     };
 
     try {
@@ -373,11 +601,11 @@ async function rezervasyonOnayla(e) {
             },
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Rezervasyon oluşturulamadı.");
 
         closeRezModal();
-        showToast("Rezervasyonunuz onaylandı! (Rezervasyon No: #" + data.id + ")");
+        showToast("Rezervasyonunuz oluşturuldu! (Rezervasyon No: #" + data.id + ")");
         odalarGetir();
     } catch (err) {
         showToast(err.message, true);
@@ -386,38 +614,39 @@ async function rezervasyonOnayla(e) {
 
 async function misafirRezervasyonlariGetir() {
     if (!token) return showToast("Önce giriş yapmalısınız.", true);
-    const id = document.getElementById("guestMisafirId").value;
+    const id = currentMisafirId || document.getElementById("guestMisafirId").value;
 
     try {
-        const res = await fetch("/api/rezervasyonlar/misafir/" + id, {
+        const res = await fetch("/api/rezervasyonlar/misafir/" + encodeURIComponent(id), {
             headers: { "Authorization": "Bearer " + token }
         });
-        const list = await res.json();
-        const tbody = document.getElementById("rezTableBody");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Rezervasyonlar alınamadı.");
 
-        if (!Array.isArray(list) || !list.length) {
+        const tbody = document.getElementById("rezTableBody");
+        if (!Array.isArray(data) || !data.length) {
             tbody.innerHTML = `<tr><td colspan="8" class="muted">Bu misafire ait rezervasyon bulunamadı.</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = list.map(r => `
+        tbody.innerHTML = data.map(r => `
             <tr>
-                <td>#${r.id}</td>
-                <td>${r.misafirAdSoyad}</td>
-                <td><strong>Oda ${r.odaNumarasi}</strong></td>
-                <td>${r.girisTarihi}</td>
-                <td>${r.cikisTarihi}</td>
-                <td>${r.kisiSayisi}</td>
-                <td>${r.durum}</td>
+                <td>#${escapeHtml(r.id)}</td>
+                <td>${escapeHtml(r.misafirAdSoyad)}</td>
+                <td><strong>Oda ${escapeHtml(r.odaNumarasi)}</strong>${r.odaTipi ? ` <small>(${escapeHtml(r.odaTipi)})</small>` : ''}</td>
+                <td>${escapeHtml(r.girisTarihi)}</td>
+                <td>${escapeHtml(r.cikisTarihi)}</td>
+                <td>${escapeHtml(r.kisiSayisi)}</td>
+                <td>${escapeHtml(r.durum)}</td>
                 <td>
                     ${(r.durum === 'beklemede' || r.durum === 'onayli')
-                        ? `<button class="btn-danger" onclick="rezervasyonIptal(${r.id})">İptal Et</button>`
+                        ? `<button class="btn-danger" onclick="rezervasyonIptal(${Number(r.id)})">İptal Et</button>`
                         : '-'}
                 </td>
             </tr>
         `).join("");
     } catch (err) {
-        showToast("Rezervasyonlar alınamadı.", true);
+        showToast(err.message || "Rezervasyonlar alınamadı.", true);
     }
 }
 
@@ -427,7 +656,10 @@ async function rezervasyonIptal(id) {
             method: "PUT",
             headers: { "Authorization": "Bearer " + token }
         });
-        if (!res.ok) throw new Error("İptal işlemi başarısız.");
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || "İptal işlemi başarısız.");
+        }
         showToast("Rezervasyon #" + id + " iptal edildi.");
         misafirRezervasyonlariGetir();
         odalarGetir();
@@ -456,19 +688,23 @@ async function degerlendirmeleriGetir() {
             return;
         }
 
-        const ort = (list.reduce((acc, item) => acc + item.puan, 0) / list.length).toFixed(1);
+        const ort = (list.reduce((acc, item) => acc + Number(item.puan || 0), 0) / list.length).toFixed(1);
         const badge = document.getElementById("ortalamaPuanBadge");
         if (badge) badge.textContent = `★ ${ort} / 5.0 (${list.length} Yorum)`;
 
-        container.innerHTML = list.map(y => `
+        container.innerHTML = list.map(y => {
+            const puan = Math.max(1, Math.min(5, Number(y.puan) || 5));
+            return `
             <div class="review-item">
                 <div class="review-head">
-                    <strong>${y.kullaniciAdi} ${y.odaNumarasi ? `(Oda ${y.odaNumarasi})` : ''}</strong>
-                    <span class="stars">${"★".repeat(y.puan)}${"☆".repeat(5 - y.puan)}</span>
+                    <strong>${escapeHtml(y.kullaniciAdi)} ${y.odaNumarasi ? `(Oda ${escapeHtml(y.odaNumarasi)})` : ''}</strong>
+                    <span class="stars">${"★".repeat(puan)}${"☆".repeat(5 - puan)}</span>
                 </div>
-                <p style="font-size:0.88rem;color:#334155;">${y.yorum}</p>
+                <p style="font-size:0.88rem;color:#334155;">${escapeHtml(y.yorum)}</p>
+                ${y.yoneticiYaniti ? `<div style="margin-top:0.5rem;padding:0.45rem 0.65rem;background:#e2e8f0;border-radius:6px;font-size:0.82rem;"><strong>Otel Yanıtı:</strong> ${escapeHtml(y.yoneticiYaniti)}</div>` : ''}
             </div>
-        `).join("");
+        `;
+        }).join("");
     } catch (err) {
         console.error(err);
     }
@@ -483,7 +719,7 @@ async function degerlendirmeGonder(e) {
     }
 
     const payload = {
-        puan: parseInt(document.getElementById("yorumPuan").value),
+        puan: parseInt(document.getElementById("yorumPuan").value, 10),
         odaNumarasi: document.getElementById("yorumOdaNo").value.trim(),
         yorum: document.getElementById("yorumMetin").value.trim()
     };
@@ -497,7 +733,7 @@ async function degerlendirmeGonder(e) {
             },
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Değerlendirme gönderilemedi.");
 
         e.target.reset();
@@ -509,7 +745,7 @@ async function degerlendirmeGonder(e) {
 }
 
 // ============================================================
-// YÖNETİCİ PANELİ İŞLEMLERİ
+// YÖNETİCİ PANELİ İŞLEMLERİ (YEDEK ÇALIŞMA ALANI)
 // ============================================================
 async function aylikRaporGetir() {
     if (!token) return;
@@ -520,6 +756,7 @@ async function aylikRaporGetir() {
         const res = await fetch(`/api/raporlar/aylik-gelir?yil=${yil}&ay=${ay}`, {
             headers: { "Authorization": "Bearer " + token }
         });
+        if (!res.ok) return;
         const data = await res.json();
         if (data && data.length > 0) {
             document.getElementById("statToplamRez").textContent = data[0].toplamRezervasyon;
@@ -535,13 +772,14 @@ async function temizlikRaporuGetir() {
         const res = await fetch("/api/raporlar/oda-temizlik-durumu", {
             headers: { "Authorization": "Bearer " + token }
         });
+        if (!res.ok) return;
         const list = await res.json();
         document.getElementById("temizlikTableBody").innerHTML = list.map(o => `
             <tr>
-                <td><strong>${o.odaNumarasi}</strong></td>
-                <td>${o.kat}</td>
-                <td>${o.odaTipi}</td>
-                <td>${o.durum}</td>
+                <td><strong>${escapeHtml(o.odaNumarasi)}</strong></td>
+                <td>${escapeHtml(o.kat)}</td>
+                <td>${escapeHtml(o.odaTipi)}</td>
+                <td>${escapeHtml(o.durum)}</td>
             </tr>
         `).join("");
     } catch (err) {}
@@ -553,6 +791,7 @@ async function gunlukHareketGetir() {
         const res = await fetch("/api/raporlar/gunluk-giris-cikis", {
             headers: { "Authorization": "Bearer " + token }
         });
+        if (!res.ok) return;
         const list = await res.json();
         const tbody = document.getElementById("gunlukHareketBody");
         if (!list.length) {
@@ -560,7 +799,7 @@ async function gunlukHareketGetir() {
             return;
         }
         tbody.innerHTML = list.map(r => `
-            <tr><td>#${r.rezervasyonId}</td><td>${r.misafirAdSoyad}</td><td>${r.odaNumarasi}</td><td>${r.durum}</td></tr>
+            <tr><td>#${escapeHtml(r.rezervasyonId)}</td><td>${escapeHtml(r.misafirAdSoyad)}</td><td>${escapeHtml(r.odaNumarasi)}</td><td>${escapeHtml(r.durum)}</td></tr>
         `).join("");
     } catch (err) {}
 }
@@ -570,12 +809,12 @@ function adminOdalariRender() {
     if (!tbody) return;
     tbody.innerHTML = tumOdalar.map(o => `
         <tr>
-            <td>${o.id}</td>
-            <td><strong>${o.odaNumarasi}</strong></td>
-            <td>${o.kat}</td>
-            <td>${o.odaTipi ? o.odaTipi.tipAdi : '-'}</td>
-            <td>${o.durum}</td>
-            <td><button class="btn-danger" onclick="odaSil(${o.id})">Sil</button></td>
+            <td>${escapeHtml(o.id)}</td>
+            <td><strong>${escapeHtml(o.odaNumarasi)}</strong></td>
+            <td>${escapeHtml(o.kat)}</td>
+            <td>${escapeHtml(o.tipAdi || (o.odaTipi ? o.odaTipi.tipAdi : '-'))}</td>
+            <td>${escapeHtml(o.durum)}</td>
+            <td><button class="btn-danger" onclick="odaSil(${Number(o.id)})">Sil</button></td>
         </tr>
     `).join("");
 }
@@ -584,8 +823,8 @@ async function yeniOdaEkle(e) {
     e.preventDefault();
     const payload = {
         odaNumarasi: document.getElementById("yeniOdaNo").value.trim(),
-        kat: parseInt(document.getElementById("yeniOdaKat").value),
-        odaTipiId: parseInt(document.getElementById("yeniOdaTipi").value),
+        kat: parseInt(document.getElementById("yeniOdaKat").value, 10),
+        odaTipiId: parseInt(document.getElementById("yeniOdaTipi").value, 10),
         durum: "bos"
     };
     try {
@@ -594,7 +833,7 @@ async function yeniOdaEkle(e) {
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Oda eklenemedi.");
         showToast("Oda eklendi: " + data.odaNumarasi);
         e.target.reset();
@@ -626,14 +865,15 @@ async function personelleriGetir() {
         const res = await fetch("/api/personeller", {
             headers: { "Authorization": "Bearer " + token }
         });
+        if (!res.ok) return;
         const list = await res.json();
         document.getElementById("personelTableBody").innerHTML = list.map(p => `
             <tr>
-                <td>${p.id}</td>
-                <td>${p.ad} ${p.soyad}</td>
-                <td>${p.gorev}</td>
-                <td>${p.telefon || '-'}</td>
-                <td><button class="btn-danger" onclick="personelSil(${p.id})">Sil</button></td>
+                <td>${escapeHtml(p.id)}</td>
+                <td>${escapeHtml(p.ad)} ${escapeHtml(p.soyad)}</td>
+                <td>${escapeHtml(p.gorev)}</td>
+                <td>${escapeHtml(p.telefon || '-')}</td>
+                <td><button class="btn-danger" onclick="personelSil(${Number(p.id)})">Sil</button></td>
             </tr>
         `).join("");
     } catch (err) {}
@@ -653,7 +893,8 @@ async function yeniPersonelEkle(e) {
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error("Personel eklenemedi.");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Personel eklenemedi.");
         showToast("Personel kaydedildi.");
         e.target.reset();
         personelleriGetir();
@@ -674,12 +915,8 @@ async function personelSil(id) {
     } catch (err) {
         showToast(err.message, true);
     }
-
-}function galeriKaydir(yon) {
-    const slider = document.getElementById("otelSlider");
-    if (!slider) return;
-    slider.scrollBy({ left: yon * (slider.clientWidth * 0.75), behavior: "smooth" });
 }
+
 // ===== ANA SAYFA SLIDER (Otomatik + Ok + Kaydırma) =====
 let aktifSlide = 0;
 let slideTimer = null;
@@ -701,7 +938,6 @@ function initHeroSlider() {
         dotsBox.appendChild(dot);
     });
 
-    // Fareyle (desktop) veya parmakla (mobil/trackpad) sürükleyip değiştirme
     let startX = 0;
     let isDragging = false;
 
@@ -754,25 +990,18 @@ function anaSayfadanOdaAra() {
     const c = document.getElementById("homeCikis")?.value;
     const t = document.getElementById("homeOdaTipi")?.value;
 
+    if (!tarihleriDogrula(g, c, true)) {
+        return;
+    }
+
     if (g && document.getElementById("girisTarihi")) document.getElementById("girisTarihi").value = g;
     if (c && document.getElementById("cikisTarihi")) document.getElementById("cikisTarihi").value = c;
     if (t && document.getElementById("filtreOdaTipi")) document.getElementById("filtreOdaTipi").value = t;
 
-    const odalarBtn = document.querySelector("#navMenu .nav-btn:nth-child(2)");
-    if (typeof showGuestTab === "function") showGuestTab("odalar", odalarBtn);
-    if (typeof odalarGetir === "function") odalarGetir();
+    const odalarBtn = document.querySelector('#navMenu .nav-btn[data-tab="odalar"]');
+    showGuestTab("odalar", odalarBtn);
+    odalariTariheGoreAra();
 }
-
-document.addEventListener("DOMContentLoaded", () => {
-    const today = new Date();
-    const out = new Date(today);
-    out.setDate(today.getDate() + 2);
-    const hg = document.getElementById("homeGiris");
-    const hc = document.getElementById("homeCikis");
-    if (hg) hg.value = today.toISOString().split("T")[0];
-    if (hc) hc.value = out.toISOString().split("T")[0];
-    initHeroSlider();
-});
 
 const DENEYIM_DETAYLARI = {
     restoran: {

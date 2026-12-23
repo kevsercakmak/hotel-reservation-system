@@ -12,10 +12,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 @RestController
 @CrossOrigin(origins = "*")
 public class DegerlendirmeController {
+
+    private static final Pattern SQLI_VE_XSS_PATTERN = Pattern.compile(
+            "(?i)(\\b(select|insert|update|delete|drop|truncate|alter|union|exec|execute|xp_|information_schema|pg_sleep|waitfor)\\b" +
+            "|--|/\\*|\\*/|;\\s*\\w|'\\s*(or|and)\\s*['0-9]|<\\s*script|javascript:|on\\w+\\s*=)"
+    );
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -50,12 +56,32 @@ public class DegerlendirmeController {
             throw new RuntimeException("Yorum yapmak için giriş yapmalısınız.");
         }
 
-        int puan = Integer.parseInt(req.get("puan").toString());
+        if (req.get("puan") == null) {
+            throw new IllegalArgumentException("Puan alanı zorunludur.");
+        }
+        int puan;
+        try {
+            puan = Integer.parseInt(req.get("puan").toString());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Geçersiz puan değeri.");
+        }
         String yorum = req.get("yorum") != null ? req.get("yorum").toString().trim() : "";
         String odaNo = req.get("odaNumarasi") != null ? req.get("odaNumarasi").toString().trim() : "";
 
-        if (puan < 1 || puan > 5) throw new RuntimeException("Puan 1 ile 5 arasında olmalıdır.");
-        if (yorum.isBlank()) throw new RuntimeException("Yorum alanı boş bırakılamaz.");
+        if (puan < 1 || puan > 5) throw new IllegalArgumentException("Puan 1 ile 5 arasında olmalıdır.");
+        if (yorum.isBlank()) throw new IllegalArgumentException("Yorum alanı boş bırakılamaz.");
+        if (yorum.length() > 1000) throw new IllegalArgumentException("Yorum en fazla 1000 karakter olabilir.");
+
+        // SQL Injection & XSS güvenlik kontrolü (parametreli sorguya ek ikinci savunma katmanı)
+        if (tehlikeliGirdiVarMi(yorum) || tehlikeliGirdiVarMi(odaNo)) {
+            entityManager.createNativeQuery(
+                    "INSERT INTO audit_logs (kim, ne_yapti, detay) VALUES (:kim, 'SQL_INJECTION_ENGELLENDI', :detay)")
+                    .setParameter("kim", auth.getName())
+                    .setParameter("detay", "Yorum alanında şüpheli SQL/XSS ifadesi engellendi.")
+                    .executeUpdate();
+            throw new IllegalArgumentException(
+                    "Güvenlik uyarısı: Yorum alanında geçersiz veya tehlikeli SQL/komut ifadesi tespit edildi ve engellendi.");
+        }
 
         String kullaniciAdi = auth.getName();
 
@@ -77,23 +103,37 @@ public class DegerlendirmeController {
                     .setParameter("no", odaNo)
                     .getResultList();
             if (odaRows.isEmpty()) {
-                throw new RuntimeException("Belirtilen oda numarası bulunamadı.");
+                throw new IllegalArgumentException("Belirtilen oda numarası bulunamadı.");
             }
             odaId = ((Number) odaRows.get(0)).longValue();
 
             if (misafirId != null) {
                 List<Object> rezCheck = entityManager.createNativeQuery(
-                        "SELECT id FROM rezervasyon WHERE misafir_id = :mid AND oda_id = :oid " +
-                        "AND durum IN ('tamamlandi', 'onayli', 'aktif') ORDER BY id DESC LIMIT 1")
+                        "SELECT r.id FROM rezervasyon r " +
+                        "WHERE r.misafir_id = :mid AND r.oda_id = :oid " +
+                        "AND (r.durum IN ('aktif', 'tamamlandi') OR EXISTS (SELECT 1 FROM konaklama k WHERE k.rezervasyon_id = r.id)) " +
+                        "ORDER BY r.id DESC LIMIT 1")
                         .setParameter("mid", misafirId)
                         .setParameter("oid", odaId)
                         .getResultList();
 
-               // if (rezCheck.isEmpty()) {
-               //     throw new RuntimeException("Sahte yorum koruması: Yalnızca bu odada konaklamış veya onaylı rezervasyonu olan misafirler yorum bırakabilir.");
-             //   }
+                if (rezCheck.isEmpty()) {
+                    throw new IllegalStateException("Yalnızca konakladığınız oda hakkında yorum yapabilirsiniz.");
+                }
                 rezId = ((Number) rezCheck.get(0)).longValue();
             }
+        } else if (misafirId != null) {
+            List<Object> genelKonaklamaCheck = entityManager.createNativeQuery(
+                    "SELECT r.id FROM rezervasyon r " +
+                    "WHERE r.misafir_id = :mid " +
+                    "AND (r.durum IN ('aktif', 'tamamlandi') OR EXISTS (SELECT 1 FROM konaklama k WHERE k.rezervasyon_id = r.id)) " +
+                    "ORDER BY r.id DESC LIMIT 1")
+                    .setParameter("mid", misafirId)
+                    .getResultList();
+            if (genelKonaklamaCheck.isEmpty()) {
+                throw new IllegalStateException("Yalnızca otelimizde konaklamış misafirler yorum yapabilir.");
+            }
+            rezId = ((Number) genelKonaklamaCheck.get(0)).longValue();
         }
 
         Number yeniId = (Number) entityManager.createNativeQuery(
@@ -116,7 +156,10 @@ public class DegerlendirmeController {
     @PutMapping("/api/yonetici/degerlendirmeler/{id}/yanit")
     @Transactional
     public ResponseEntity<Object> yoneticiYanitla(@PathVariable Long id, @RequestBody Map<String, String> body, Authentication auth) {
-        String yanit = body.get("yanit");
+        String yanit = body.get("yanit") != null ? body.get("yanit").trim() : "";
+        if (yanit.isBlank()) {
+            throw new IllegalArgumentException("Yanıt metni boş olamaz.");
+        }
         entityManager.createNativeQuery(
                 "UPDATE degerlendirmeler SET yonetici_yaniti = :yanit WHERE id = :id")
                 .setParameter("yanit", yanit)
@@ -125,7 +168,7 @@ public class DegerlendirmeController {
 
         entityManager.createNativeQuery(
                 "INSERT INTO audit_logs (kim, ne_yapti, detay) VALUES (:kim, 'YORUM_YANITLAMA', :detay)")
-                .setParameter("kim", auth.getName())
+                .setParameter("kim", auth != null ? auth.getName() : "admin")
                 .setParameter("detay", "Yorum #" + id + " yanıtlandı")
                 .executeUpdate();
 
@@ -163,6 +206,10 @@ public class DegerlendirmeController {
                 .executeUpdate();
 
         return ResponseEntity.ok(Map.of("mesaj", "Yorum kalıcı olarak silindi."));
+    }
+
+    private boolean tehlikeliGirdiVarMi(String metin) {
+        return metin != null && !metin.isBlank() && SQLI_VE_XSS_PATTERN.matcher(metin).find();
     }
 
     private List<Object> mapRows(List<Object[]> rows, boolean adminMi) {

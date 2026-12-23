@@ -23,30 +23,22 @@ public class KonaklamaController {
 
     @PostMapping("/check-in")
     public ResponseEntity<?> checkIn(@RequestParam Long rezervasyonId, @RequestParam Long personelId) {
-        try {
-            Konaklama konaklama = konaklamaService.checkInYap(rezervasyonId, personelId);
-            Map<String, Object> res = new HashMap<>();
-            res.put("mesaj", "Check-in işlemi başarıyla tamamlandı.");
-            res.put("konaklamaId", konaklama.getId());
-            res.put("gercekGiris", konaklama.getGercekGirisZamani());
-            return ResponseEntity.ok(res);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
-        }
+        Konaklama konaklama = konaklamaService.checkInYap(rezervasyonId, personelId);
+        Map<String, Object> res = new HashMap<>();
+        res.put("mesaj", "Check-in işlemi başarıyla tamamlandı.");
+        res.put("konaklamaId", konaklama.getId());
+        res.put("gercekGiris", konaklama.getGercekGirisZamani());
+        return ResponseEntity.ok(res);
     }
 
     @PostMapping("/{konaklamaId}/check-out")
     public ResponseEntity<?> checkOut(@PathVariable Long konaklamaId, @RequestParam Long personelId) {
-        try {
-            Konaklama konaklama = konaklamaService.checkOutYap(konaklamaId, personelId);
-            Map<String, Object> res = new HashMap<>();
-            res.put("mesaj", "Check-out işlemi tamamlandı, oda temizlik durumuna alındı.");
-            res.put("konaklamaId", konaklama.getId());
-            res.put("gercekCikis", konaklama.getGercekCikisZamani());
-            return ResponseEntity.ok(res);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
-        }
+        Konaklama konaklama = konaklamaService.checkOutYap(konaklamaId, personelId);
+        Map<String, Object> res = new HashMap<>();
+        res.put("mesaj", "Check-out işlemi tamamlandı, oda temizlik durumuna alındı.");
+        res.put("konaklamaId", konaklama.getId());
+        res.put("gercekCikis", konaklama.getGercekCikisZamani());
+        return ResponseEntity.ok(res);
     }
 
     @PostMapping("/{konaklamaId}/hizmetler")
@@ -54,25 +46,17 @@ public class KonaklamaController {
             @PathVariable Long konaklamaId,
             @RequestParam Long ekHizmetId,
             @RequestParam(defaultValue = "1") Integer adet) {
-        try {
-            KonaklamaHizmeti kayit = konaklamaService.ekHizmetEkle(konaklamaId, ekHizmetId, adet);
-            Map<String, Object> res = new HashMap<>();
-            res.put("mesaj", "Ek hizmet konaklamaya eklendi.");
-            res.put("kayitId", kayit.getId());
-            res.put("adet", kayit.getAdet());
-            return ResponseEntity.ok(res);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
-        }
+        KonaklamaHizmeti kayit = konaklamaService.ekHizmetEkle(konaklamaId, ekHizmetId, adet);
+        Map<String, Object> res = new HashMap<>();
+        res.put("mesaj", "Ek hizmet konaklamaya eklendi.");
+        res.put("kayitId", kayit.getId());
+        res.put("adet", kayit.getAdet());
+        return ResponseEntity.ok(res);
     }
 
     @GetMapping("/{konaklamaId}/tutar")
     public ResponseEntity<?> tutarGetir(@PathVariable Long konaklamaId) {
-        try {
-            return ResponseEntity.ok(konaklamaService.tutarHesapla(konaklamaId));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("hata", e.getMessage()));
-        }
+        return ResponseEntity.ok(konaklamaService.tutarHesapla(konaklamaId));
     }
 
     @GetMapping("/aktif")

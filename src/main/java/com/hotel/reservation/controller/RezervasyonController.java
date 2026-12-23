@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,17 +26,22 @@ public class RezervasyonController {
     }
 
     @PostMapping
-    public ResponseEntity<RezervasyonResponse> rezervasyonOlustur(@Valid @RequestBody RezervasyonOlusturRequest request) {
-        RezervasyonResponse response = rezervasyonService.rezervasyonOlustur(request);
+    public ResponseEntity<RezervasyonResponse> rezervasyonOlustur(
+            @Valid @RequestBody RezervasyonOlusturRequest request,
+            Authentication auth) {
+        RezervasyonResponse response = rezervasyonService.rezervasyonOlustur(request, auth);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
     @GetMapping("/misafir/{misafirId}")
-    public ResponseEntity<List<RezervasyonResponse>> misafirRezervasyonlari(@PathVariable Long misafirId) {
-        return ResponseEntity.ok(rezervasyonService.misafirRezervasyonlariniGetir(misafirId));
+    public ResponseEntity<List<RezervasyonResponse>> misafirRezervasyonlari(
+            @PathVariable Long misafirId,
+            Authentication auth) {
+        return ResponseEntity.ok(rezervasyonService.misafirRezervasyonlariniGetir(misafirId, auth));
     }
 
     @PutMapping("/{id}/iptal")
-    public ResponseEntity<String> rezervasyonIptal(@PathVariable Long id) {
-        return ResponseEntity.ok(rezervasyonService.rezervasyonIptalEt(id));
+    public ResponseEntity<String> rezervasyonIptal(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok(rezervasyonService.rezervasyonIptalEt(id, auth));
     }
 }

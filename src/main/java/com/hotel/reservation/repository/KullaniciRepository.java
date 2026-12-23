@@ -10,4 +10,7 @@ import java.util.Optional;
 public interface KullaniciRepository extends JpaRepository<Kullanici, Long> {
     Optional<Kullanici> findByKullaniciAdi(String kullaniciAdi);
     boolean existsByKullaniciAdi(String kullaniciAdi);
+    boolean existsByRol(String rol);
+    boolean existsByMisafirId(Long misafirId);
+    boolean existsByPersonelId(Long personelId);
 }

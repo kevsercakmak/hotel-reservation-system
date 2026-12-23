@@ -15,6 +15,8 @@ public class RegisterRequest {
 
     private Long misafirId;
     private Long personelId;
+    private String ad;
+    private String soyad;
 
     public RegisterRequest() {
     }
@@ -33,4 +35,10 @@ public class RegisterRequest {
 
     public Long getPersonelId() { return personelId; }
     public void setPersonelId(Long personelId) { this.personelId = personelId; }
+
+    public String getAd() { return ad; }
+    public void setAd(String ad) { this.ad = ad; }
+
+    public String getSoyad() { return soyad; }
+    public void setSoyad(String soyad) { this.soyad = soyad; }
 }

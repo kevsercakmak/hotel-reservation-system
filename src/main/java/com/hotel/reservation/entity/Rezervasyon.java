@@ -3,6 +3,7 @@ package com.hotel.reservation.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -37,7 +38,10 @@ public class Rezervasyon {
     private Integer kisiSayisi;
 
     @Column(name = "durum", nullable = false, length = 20)
-    private String durum; // 'beklemede', 'onayli', 'iptal', 'tamamlandi'
+    private String durum; // 'beklemede', 'onayli', 'aktif', 'iptal', 'tamamlandi'
+
+    @Column(name = "toplam_tutar", precision = 10, scale = 2)
+    private BigDecimal toplamTutar;
 
     @Column(name = "olusturma_tarihi", updatable = false)
     private LocalDateTime olusturmaTarihi;

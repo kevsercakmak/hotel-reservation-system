@@ -43,7 +43,7 @@
             <p class="subtitle" style="margin-bottom:1.2rem;">Bu alan yalnızca yetkili otel yöneticilerine açıktır.</p>
             <form onsubmit="adminLogin(event)" class="stack-form">
                 <label>Yönetici Kullanıcı Adı</label>
-                <input type="text" id="admUser" value="zeynep_admin" required>
+                <input type="text" id="admUser" placeholder="Örn: admin" required>
                 <label>Şifre</label>
                 <input type="password" id="admPass" placeholder="••••••••" required>
                 <button type="submit" class="btn-gold">Yönetici Girişi Yap</button>
@@ -58,7 +58,7 @@
         <aside class="sidebar">
             <button class="side-btn active" onclick="openAdminTab('dashboard', this)">📊 Dashboard & Raporlar</button>
             <button class="side-btn" onclick="openAdminTab('odalar', this)">🛏 Oda & Görsel Yönetimi</button>
-            <button class="side-btn" onclick="openAdminTab('rezervasyonlar', this)">📅 Rezervasyon & Check-in</button>
+            <button class="side-btn" onclick="openAdminTab('rezervasyonlar', this)">📅 Rezervasyon Yönetimi</button>
             <button class="side-btn" onclick="openAdminTab('personel', this)">👥 Personel & Vardiya</button>
             <button class="side-btn" onclick="openAdminTab('crm', this)">📇 Müşteri CRM & Sadakat</button>
             <button class="side-btn" onclick="openAdminTab('operasyon', this)">🧹 Kat Hizmetleri & Stok</button>
@@ -66,6 +66,7 @@
             <button class="side-btn" onclick="openAdminTab('yorumlar', this)">⭐ Yorum Moderasyonu</button>
             <button class="side-btn" onclick="openAdminTab('audit', this)">🛡 Denetim Kayıtları</button>
             <hr style="border-color:rgba(255,255,255,0.1);">
+            <button class="side-btn" onclick="window.location.href='/resepsiyon'">🛎 Resepsiyon Paneli</button>
             <button class="side-btn" onclick="window.location.href='/'">🌐 Müşteri Sitesini Aç</button>
             <div style="margin-top:auto;padding:1rem 1.2rem;border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.2);">
                 <div id="adminUserName" style="font-size:0.84rem;color:#ffffff;font-weight:600;">admin</div>
@@ -128,24 +129,24 @@
                             <input type="text" id="oNo" placeholder="Oda Numarası (örn: 601)" required>
                              <input type="number" id="oKat" placeholder="Kat (örn: 6)" required>
                              <select id="oTip">
-                                 <option value="1">1 - Standart / Tek–Çift Kişilik Oda</option>
-                                 <option value="2">2 - Superior / Deluxe Oda</option>
-                                 <option value="3">3 - Aile / Üç–Dört Kişilik Oda</option>
-                                 <option value="4">4 - Junior Suite / Suite / Kral Dairesi</option>
+                                 <option value="1">1 - Standart</option>
+                                 <option value="2">2 - Deluxe</option>
+                                 <option value="3">3 - Suit</option>
+                                 <option value="4">4 - Aile Odası</option>
                                  <option value="5">5 - Engelli Odası</option>
                              </select>
-                             <label style="font-size:0.82rem;color:#475569;margin-top:0.4rem;"> Oda Görselleri </label>
-                            <input type="file" id="oGorseller" accept="image/jpeg,image/png,image/webp" multiple>
+                             <label style="font-size:0.82rem;color:#475569;margin-top:0.4rem;">Oda Görselleri (Sınırsız)</label>
+                            <input type="file" id="oGorseller" accept="image/*" multiple>
                             
                             <button type="submit" class="btn-gold">Oda Oluştur</button>
                         </form>
                         <hr>
-                        <h3>Odaya Görsel Yükle (Max 5MB)</h3>
+                        <h3>Odaya Görsel Yükle (Sınırsız)</h3>
                         <form onsubmit="gorselYukle(event)" class="stack-form" style="margin-top:0.6rem;">
                             <label>Hedef Oda</label>
                             <select id="gorselOdaSec"></select>
-                            <label>Görsel Dosyaları (JPG, PNG, WEBP)</label>
-                            <input type="file" id="gorselDosya" accept="image/jpeg,image/png,image/webp" multiple required>
+                            <label>Görsel Dosyaları (JPG, PNG, WEBP, GIF — Sınır Yok)</label>
+                            <input type="file" id="gorselDosya" accept="image/*" multiple required>
                             <button type="submit" class="btn-primary">Görselleri Yükle</button>
                         </form>
                     </div>
@@ -162,11 +163,14 @@
                 </div>
             </section>
 
-            <!-- 3. REZERVASYON & CHECK-IN / CHECK-OUT -->
+            <!-- 3. REZERVASYON YÖNETİMİ (Check-in / Check-out yalnızca Resepsiyon panelindedir) -->
             <section id="adm-rezervasyonlar" class="panel-sec">
                 <div class="card">
                     <div class="section-header">
-                        <h3>Tüm Rezervasyonlar & Check-in / Check-out</h3>
+                        <div>
+                            <h3>Tüm Rezervasyonlar</h3>
+                            <p class="subtitle">Rezervasyonları onaylayabilir veya iptal edebilirsiniz. Check-in / Check-out işlemleri yalnızca Resepsiyon ekranından yapılır.</p>
+                        </div>
                         <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="rezListesiYukle()">Yenile</button>
                     </div>
                     <div class="table-wrap">
@@ -204,6 +208,25 @@
                             <input type="number" id="pMaas" value="30000" placeholder="Maaş (₺)" required>
                             <button type="submit" class="btn-gold">Personeli Kaydet</button>
                         </form>
+                        <hr>
+                        <h3>Resepsiyon / Yönetici Giriş Hesabı Oluştur</h3>
+                        <form onsubmit="yetkiliHesapOlustur(event)" class="stack-form" style="margin-top:0.6rem;">
+                            <label>Mevcut Personel Seç (Mükerrer Kayıt Oluşmaz)</label>
+                            <select id="yKulPersonelSec" onchange="yetkiliPersonelSecimDegisti()">
+                                <option value="">-- Yeni Personel Olarak Oluştur --</option>
+                            </select>
+                            <div id="yKulYeniPersonelAlani" style="display:flex;flex-direction:column;gap:0.7rem;">
+                                <input type="text" id="yKulIsim" placeholder="Personel Adı (örn: Ayşe)">
+                                <input type="text" id="yKulSoyad" placeholder="Personel Soyadı (örn: Demir)">
+                            </div>
+                            <input type="text" id="yKulAd" placeholder="Giriş Kullanıcı Adı (örn: serdar_duman)" required>
+                            <input type="password" id="yKulSifre" placeholder="Şifre (en az 4 karakter)" minlength="4" required>
+                            <select id="yKulRol">
+                                <option value="resepsiyon">Resepsiyon</option>
+                                <option value="yonetici">Yönetici</option>
+                            </select>
+                            <button type="submit" class="btn-primary">Giriş Hesabı Oluştur</button>
+                        </form>
                     </div>
 
                     <div class="card">
@@ -212,6 +235,14 @@
                             <table>
                                 <thead><tr><th>Ad Soyad</th><th>Görev</th><th>Vardiya</th><th>Maaş</th><th>Durum</th><th>İşlem</th></tr></thead>
                                 <tbody id="admPersonelBody"></tbody>
+                            </table>
+                        </div>
+                        <hr>
+                        <h3>Yetkili Giriş Hesapları (Resepsiyon &amp; Yönetici)</h3>
+                        <div class="table-wrap max-h" style="margin-top:0.5rem;">
+                            <table>
+                                <thead><tr><th>Ad Soyad</th><th>Kullanıcı Adı</th><th>Rol</th><th>İşlem</th></tr></thead>
+                                <tbody id="admKullaniciBody"></tbody>
                             </table>
                         </div>
                     </div>
@@ -245,6 +276,18 @@
                         </table>
                     </div>
                 </div>
+                <div class="card" style="margin-top:1.25rem;">
+                    <div class="section-header">
+                        <h3>Müşteri E-posta Bildirim Kayıtları</h3>
+                        <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="epostaLogYukle()">Yenile</button>
+                    </div>
+                    <div class="table-wrap max-h">
+                        <table>
+                            <thead><tr><th>ID</th><th>Alıcı</th><th>Konu</th><th>Durum</th><th>Zaman</th></tr></thead>
+                            <tbody id="admMailBody"></tbody>
+                        </table>
+                    </div>
+                </div>
             </section>
         
             <!-- 7. MÜŞTERİ CRM -->
@@ -264,33 +307,65 @@
             <section id="adm-operasyon" class="panel-sec">
                 <div class="two-col">
                     <div class="card">
-                        <h3>Temizlik Görevi Ata</h3>
+                        <h3>Temizlik Görevi Ata (Yalnızca Temizlik Personeli)</h3>
                         <form onsubmit="temizlikAta(event)" class="stack-form" style="margin-top:0.5rem;">
-                            <input type="number" id="tOdaId" placeholder="Oda ID (örn: 1)" required>
-                            <input type="number" id="tPersId" placeholder="Personel ID (örn: 1)" required>
-                            <input type="text" id="tNot" placeholder="Temizlik notu">
-                            <button type="submit" class="btn-primary">Görevi Ata</button>
+                            <label>Oda</label>
+                            <select id="tOdaId" required></select>
+                            <label>Temizlik Personeli</label>
+                            <select id="tPersId" required></select>
+                            <label>Not</label>
+                            <input type="text" id="tNot" placeholder="Temizlik notu (opsiyonel)">
+                            <button type="submit" class="btn-primary">Temizlik Görevi Ata</button>
                         </form>
                         <hr>
-                        <h3>Arıza / Bakım Talebi Oluştur</h3>
+                        <h3>Arıza / Bakım Talebi Oluştur (Yalnızca Teknik Servis)</h3>
                         <form onsubmit="arizaOlustur(event)" class="stack-form" style="margin-top:0.5rem;">
-                            <input type="number" id="aOdaId" placeholder="Oda ID" required>
+                            <label>Oda</label>
+                            <select id="aOdaId" required></select>
+                            <label>Teknik Servis Personeli</label>
+                            <select id="aPersId" required></select>
+                            <label>Arıza Açıklaması</label>
                             <input type="text" id="aAcik" placeholder="Arıza açıklaması (örn: Klima bakımı)" required>
+                            <label>Öncelik</label>
                             <select id="aOnc"><option value="dusuk">Düşük</option><option value="orta" selected>Orta</option><option value="yuksek">Acil / Yüksek</option></select>
                             <button type="submit" class="btn-warn btn-sm" style="padding:0.65rem;">Arıza Kaydı Aç</button>
                         </form>
                     </div>
                     <div class="card">
-                        <h3>Minibar & Otel Stok Takibi</h3>
-                        <div class="table-wrap">
+                        <h3>Minibar &amp; Otel Stok Takibi</h3>
+                        <div class="table-wrap max-h">
                             <table>
                                 <thead><tr><th>Ürün</th><th>Kategori</th><th>Mevcut</th><th>Kritik Eşik</th><th>Güncelle</th></tr></thead>
                                 <tbody id="admStokBody"></tbody>
                             </table>
                         </div>
-                        <hr>
-                        <h4>Aktif Temizlik & Arıza Kayıtları</h4>
-                        <div id="opLogBox" style="font-size:0.84rem;color:#334155;margin-top:0.5rem;"></div>
+                    </div>
+                </div>
+
+                <div class="two-col" style="margin-top:1.25rem;">
+                    <div class="card">
+                        <div class="section-header">
+                            <h3>🧹 Temizlik Görevleri Listesi</h3>
+                            <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="operasyonYukle()">Yenile</button>
+                        </div>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead><tr><th>Oda</th><th>Temizlik Personeli</th><th>Not</th><th>Durum</th><th>Tarih</th><th>İşlem</th></tr></thead>
+                                <tbody id="admTemizlikListBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="section-header">
+                            <h3>🔧 Arıza &amp; Bakım Talepleri Listesi</h3>
+                            <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="operasyonYukle()">Yenile</button>
+                        </div>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead><tr><th>Oda</th><th>Teknik Personel</th><th>Açıklama</th><th>Öncelik</th><th>Durum</th><th>İşlem</th></tr></thead>
+                                <tbody id="admArizaListBody"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -308,11 +383,13 @@
                         </form>
                     </div>
                     <div class="card">
-                        <h3>Aktif Kampanyalar</h3>
-                        <table>
-                            <thead><tr><th>Kod</th><th>Açıklama</th><th>İndirim</th><th>Durum</th></tr></thead>
-                            <tbody id="admKampanyaBody"></tbody>
-                        </table>
+                        <h3>Kampanyalar &amp; Durum Yönetimi</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Kod</th><th>Açıklama</th><th>İndirim</th><th>Durum</th><th>İşlem</th></tr></thead>
+                                <tbody id="admKampanyaBody"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>

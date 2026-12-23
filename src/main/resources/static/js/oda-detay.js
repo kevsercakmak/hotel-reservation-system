@@ -1,6 +1,6 @@
 let token = localStorage.getItem("jwt_token") || "";
 let currentUser = localStorage.getItem("jwt_user") || "";
-let misafirId = localStorage.getItem("jwt_misafir_id") || "1";
+let misafirId = localStorage.getItem("jwt_misafir_id") || "";
 
 let odaData = null;
 let aktifGorseller = [];
@@ -8,22 +8,50 @@ let aktifIndex = 0;
 let takvimTarih = new Date();
 let ekHizmetListesi = [];
 let aktifIndirimOrani = 0;
+let uygulananKuponKodu = "";
 let sonHesaplananToplam = 0;
 
-const KATEGORI_ADLARI = {
-    genel_gorunum: "Genel Görünüm",
-    yatak_odasi: "Yatak Odası",
-    banyo: "Banyo",
-    lavabo: "Lavabo",
-    balkon_manzara: "Balkon & Manzara",
-    giris: "Oda Girişi"
-};
+function escapeHtml(value) {
+    if (value === null || value === undefined) return "";
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function getBugunStr() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function tarihleriDogrula(giris, cikis, uyariGoster = true) {
+    const bugun = getBugunStr();
+    if (!giris || !cikis) {
+        if (uyariGoster) showToast("Lütfen giriş ve çıkış tarihlerini seçin.", true);
+        return false;
+    }
+    if (giris < bugun) {
+        if (uyariGoster) showToast("Giriş tarihi bugünden önce olamaz!", true);
+        return false;
+    }
+    if (cikis <= giris) {
+        if (uyariGoster) showToast("Çıkış tarihi giriş tarihinden sonra olmalıdır!", true);
+        return false;
+    }
+    return true;
+}
 
 document.addEventListener("DOMContentLoaded", () => {
     const authBox = document.getElementById("authStatus");
     if (authBox) {
         if (token) {
-            authBox.innerHTML = `<span style="color:#d4af37;font-size:0.88rem;">● ${currentUser}</span>`;
+            authBox.innerHTML = `
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span style="color:#d4af37;font-size:0.88rem;">● ${escapeHtml(currentUser)}</span>
+                    <button class="btn-outline" style="padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="detayLogout()">Çıkış</button>
+                </div>`;
         } else {
             authBox.innerHTML = `<button class="btn-outline" onclick="window.location.href='/'">Giriş Yap / Kayıt Ol</button>`;
         }
@@ -32,10 +60,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const today = new Date();
     const out = new Date(today);
     out.setDate(out.getDate() + 2);
+    const todayStr = today.toISOString().split("T")[0];
+    const outStr = out.toISOString().split("T")[0];
     const girisEl = document.getElementById("detayGiris");
     const cikisEl = document.getElementById("detayCikis");
-    if (girisEl) girisEl.value = today.toISOString().split("T")[0];
-    if (cikisEl) cikisEl.value = out.toISOString().split("T")[0];
+    if (girisEl) { girisEl.value = todayStr; girisEl.min = todayStr; }
+    if (cikisEl) { cikisEl.value = outStr; cikisEl.min = todayStr; }
 
     const pathParts = window.location.pathname.split("/").filter(Boolean);
     const urlParams = new URLSearchParams(window.location.search);
@@ -46,7 +76,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     ekHizmetleriYukle();
+    odemeYontemiDegisti();
 });
+
+function odemeYontemiDegisti() {
+    const yontem = document.getElementById("odemeYontemiSec")?.value || "kredi_karti";
+    const kartKutu = document.getElementById("kartBilgiKutusu");
+    const kaporaNot = document.getElementById("kaporaNotu");
+    const kartGerekli = (yontem === "kredi_karti" || yontem === "kapora");
+
+    if (kartKutu) kartKutu.classList.toggle("hidden", !kartGerekli);
+    ["kartSahibi", "kartNo", "kartSkt", "kartCvv"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.required = kartGerekli;
+    });
+    if (kaporaNot) {
+        if (yontem === "kapora") {
+            const kaporaTutar = (sonHesaplananToplam * 0.30).toFixed(2);
+            kaporaNot.textContent = `Şimdi karttan tahsil edilecek %30 kapora: ${kaporaTutar} ₺ (Kalan %70 otelde ödenecektir).`;
+            kaporaNot.classList.remove("hidden");
+        } else {
+            kaporaNot.classList.add("hidden");
+        }
+    }
+}
+
+function kartNoFormatla(input) {
+    const rakamlar = input.value.replace(/\D/g, "").slice(0, 16);
+    input.value = rakamlar.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function kartSktFormatla(input) {
+    const rakamlar = input.value.replace(/\D/g, "").slice(0, 4);
+    input.value = rakamlar.length > 2 ? `${rakamlar.slice(0, 2)}/${rakamlar.slice(2)}` : rakamlar;
+}
+
+function detayLogout() {
+    localStorage.removeItem("jwt_token");
+    localStorage.removeItem("jwt_user");
+    localStorage.removeItem("jwt_role");
+    localStorage.removeItem("jwt_misafir_id");
+    localStorage.removeItem("jwt_personel_id");
+    window.location.href = "/";
+}
 
 function showToast(msg, isError = false) {
     const t = document.getElementById("toast");
@@ -60,29 +132,38 @@ function showToast(msg, isError = false) {
 async function odaDetayYukle(id) {
     try {
         const res = await fetch(`/api/odalar/${id}/detay`);
-        if (!res.ok) throw new Error("Oda bilgileri alınamadı.");
-        odaData = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Oda bilgileri alınamadı.");
+        odaData = data;
 
         document.title = `Oda ${odaData.odaNumarasi} (${odaData.tipAdi}) | Grand Aurelia`;
         document.getElementById("odaBaslik").textContent = `Oda ${odaData.odaNumarasi} — ${odaData.tipAdi}`;
         document.getElementById("odaAltBaslik").textContent = `${odaData.kat}. Kat • ${odaData.manzara} • ${odaData.metrekare} m²`;
-        document.getElementById("gecelikFiyatYazi").innerHTML = `${odaData.temelFiyat} ₺ <small style="font-size:0.8rem;font-weight:400;">/ gece</small>`;
-        document.getElementById("odaAciklama").textContent = odaData.aciklama;
+        document.getElementById("gecelikFiyatYazi").innerHTML = `${escapeHtml(odaData.temelFiyat)} ₺ <small style="font-size:0.8rem;font-weight:400;">/ gece</small>`;
+        document.getElementById("odaAciklama").textContent = odaData.aciklama || "Modern tasarımlı, konforlu ve ferah otel odası.";
+
+        const kisiInput = document.getElementById("detayKisi");
+        if (kisiInput && odaData.kapasite) {
+            kisiInput.max = odaData.kapasite;
+            if (Number(kisiInput.value) > Number(odaData.kapasite)) {
+                kisiInput.value = odaData.kapasite;
+            }
+        }
 
         const durumBadge = document.getElementById("odaDurumRozet");
         durumBadge.textContent = odaData.durum === "bos" ? "Müsait" : odaData.durum;
         durumBadge.className = "status-pill " + (odaData.durum === "bos" ? "status-bos" : "status-dolu");
 
         document.getElementById("odaOzellikKutusu").innerHTML = `
-            <div class="spec-box"><span>Alan</span><strong>${odaData.metrekare} m²</strong></div>
-            <div class="spec-box"><span>Yatak Tipi</span><strong>${odaData.yatakTipi}</strong></div>
-            <div class="spec-box"><span>Kapasite</span><strong>Maks. ${odaData.kapasite} Kişi</strong></div>
-            <div class="spec-box"><span>Manzara</span><strong>${odaData.manzara}</strong></div>
-            <div class="spec-box"><span>Kat</span><strong>${odaData.kat}. Kat</strong></div>
+            <div class="spec-box"><span>Alan</span><strong>${escapeHtml(odaData.metrekare)} m²</strong></div>
+            <div class="spec-box"><span>Yatak Tipi</span><strong>${escapeHtml(odaData.yatakTipi)}</strong></div>
+            <div class="spec-box"><span>Kapasite</span><strong>Maks. ${escapeHtml(odaData.kapasite)} Kişi</strong></div>
+            <div class="spec-box"><span>Manzara</span><strong>${escapeHtml(odaData.manzara)}</strong></div>
+            <div class="spec-box"><span>Kat</span><strong>${escapeHtml(odaData.kat)}. Kat</strong></div>
         `;
 
         document.getElementById("odaOlanakListesi").innerHTML = (odaData.olanaklar || []).map(ol =>
-            `<span class="amenity-tag" style="font-size:0.84rem;padding:0.35rem 0.75rem;">${ol.ikon} ${ol.ad}</span>`
+            `<span class="amenity-tag" style="font-size:0.84rem;padding:0.35rem 0.75rem;">${escapeHtml(ol.ikon)} ${escapeHtml(ol.ad)}</span>`
         ).join("");
 
         aktifGorseller = odaData.gorseller || [];
@@ -96,41 +177,51 @@ async function odaDetayYukle(id) {
     }
 }
 
-function kategoriFiltrele(kat, btn) {
-    document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
-    if (btn) btn.classList.add("active");
-
-    if (kat === "ALL") {
-        aktifGorseller = (odaData && odaData.gorseller) ? odaData.gorseller : [];
-    } else {
-        aktifGorseller = ((odaData && odaData.gorseller) ? odaData.gorseller : []).filter(g => g.kategori === kat);
-    }
-    aktifIndex = 0;
-    galeriRender();
-}
-
 function galeriRender() {
     const anaImg = document.getElementById("anaGorsel");
+    const bosAlan = document.getElementById("bosGorselAlani");
     const etiket = document.getElementById("gorselEtiket");
     const strip = document.getElementById("kucukResimler");
+    const prevBtn = document.getElementById("btnPrevPhoto");
+    const nextBtn = document.getElementById("btnNextPhoto");
+    const kutu = document.getElementById("anaGorselKutu");
     if (!anaImg || !etiket || !strip) return;
 
     if (!aktifGorseller.length) {
-        anaImg.src = "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80";
-        etiket.textContent = "Görsel bulunamadı";
+        anaImg.classList.add("hidden");
+        anaImg.src = "";
+        if (bosAlan) bosAlan.classList.remove("hidden");
+        etiket.classList.add("hidden");
+        if (prevBtn) prevBtn.classList.add("hidden");
+        if (nextBtn) nextBtn.classList.add("hidden");
+        if (kutu) kutu.style.cursor = "default";
         strip.innerHTML = "";
         return;
     }
 
     const secili = aktifGorseller[aktifIndex] || aktifGorseller[0];
+    if (bosAlan) bosAlan.classList.add("hidden");
+    anaImg.classList.remove("hidden");
     anaImg.src = secili.url;
-    etiket.textContent = `${KATEGORI_ADLARI[secili.kategori] || secili.kategori} — Büyütmek için tıklayın 🔍`;
+    if (kutu) kutu.style.cursor = "zoom-in";
+    etiket.classList.remove("hidden");
+    etiket.textContent = `Fotoğraf ${aktifIndex + 1} / ${aktifGorseller.length} — Büyütmek için tıklayın 🔍`;
+
+    const coklu = aktifGorseller.length > 1;
+    if (prevBtn) prevBtn.classList.toggle("hidden", !coklu);
+    if (nextBtn) nextBtn.classList.toggle("hidden", !coklu);
 
     strip.innerHTML = aktifGorseller.map((g, idx) => `
         <div class="thumb-item ${idx === aktifIndex ? 'active' : ''}" onclick="gorselSec(${idx})">
-            <img src="${g.url}" alt="${g.kategori}">
+            <img src="${escapeHtml(g.url)}" alt="Oda Fotoğrafı ${idx + 1}">
         </div>
     `).join("");
+}
+
+function gorselGez(yon) {
+    if (!aktifGorseller.length) return;
+    aktifIndex = (aktifIndex + yon + aktifGorseller.length) % aktifGorseller.length;
+    galeriRender();
 }
 
 function gorselSec(idx) {
@@ -149,6 +240,7 @@ function lightboxKapat() {
 }
 
 function lbGez(yon) {
+    if (!aktifGorseller.length) return;
     aktifIndex = (aktifIndex + yon + aktifGorseller.length) % aktifGorseller.length;
     galeriRender();
     lbGuncelle();
@@ -157,7 +249,7 @@ function lbGez(yon) {
 function lbGuncelle() {
     const g = aktifGorseller[aktifIndex];
     document.getElementById("lbResim").src = g.url;
-    document.getElementById("lbBilgi").textContent = `${KATEGORI_ADLARI[g.kategori] || g.kategori} (${aktifIndex + 1} / ${aktifGorseller.length})`;
+    document.getElementById("lbBilgi").textContent = `Fotoğraf ${aktifIndex + 1} / ${aktifGorseller.length}`;
 }
 
 function ayDegistir(fark) {
@@ -199,16 +291,19 @@ function yorumlarRender() {
         return;
     }
 
-    box.innerHTML = yorumlar.map(y => `
+    box.innerHTML = yorumlar.map(y => {
+        const puan = Math.max(1, Math.min(5, Number(y.puan) || 5));
+        return `
         <div class="review-item">
             <div class="review-head">
-                <strong>${y.kullaniciAdi}</strong>
-                <span class="stars">${"★".repeat(y.puan)}${"☆".repeat(5 - y.puan)}</span>
+                <strong>${escapeHtml(y.kullaniciAdi)}</strong>
+                <span class="stars">${"★".repeat(puan)}${"☆".repeat(5 - puan)}</span>
             </div>
-            <p style="font-size:0.88rem;color:#334155;">${y.yorum}</p>
-            ${y.yoneticiYaniti ? `<div style="margin-top:0.5rem;padding:0.5rem;background:#e2e8f0;border-radius:6px;font-size:0.82rem;"><strong>Otel Yanıtı:</strong> ${y.yoneticiYaniti}</div>` : ''}
+            <p style="font-size:0.88rem;color:#334155;">${escapeHtml(y.yorum)}</p>
+            ${y.yoneticiYaniti ? `<div style="margin-top:0.5rem;padding:0.5rem;background:#e2e8f0;border-radius:6px;font-size:0.82rem;"><strong>Otel Yanıtı:</strong> ${escapeHtml(y.yoneticiYaniti)}</div>` : ''}
         </div>
-    `).join("");
+    `;
+    }).join("");
 }
 
 async function ekHizmetleriYukle() {
@@ -218,10 +313,14 @@ async function ekHizmetleriYukle() {
         ekHizmetListesi = await res.json();
         const box = document.getElementById("ekHizmetSecimKutusu");
         if (!box) return;
+        if (!ekHizmetListesi.length) {
+            box.innerHTML = `<span class="muted">Ekstra hizmet bulunmuyor.</span>`;
+            return;
+        }
         box.innerHTML = ekHizmetListesi.map(h => `
             <label style="display:flex;align-items:center;justify-content:space-between;font-weight:400;cursor:pointer;">
-                <span><input type="checkbox" class="ek-hizmet-cb" value="${h.id}" data-fiyat="${h.fiyat}" onchange="tutarHesapla()" style="width:auto;margin-right:6px;"> ${h.ad}</span>
-                <strong>+${h.fiyat} ₺</strong>
+                <span><input type="checkbox" class="ek-hizmet-cb" value="${Number(h.id)}" data-fiyat="${Number(h.fiyat)}" onchange="tutarHesapla()" style="width:auto;margin-right:6px;"> ${escapeHtml(h.ad)}</span>
+                <strong>+${escapeHtml(h.fiyat)} ₺</strong>
             </label>
         `).join("");
     } catch (e) {
@@ -233,43 +332,79 @@ async function kuponUygula() {
     if (!odaData) return;
     const giris = document.getElementById("detayGiris").value;
     const cikis = document.getElementById("detayCikis").value;
+    if (!tarihleriDogrula(giris, cikis, true)) {
+        return;
+    }
     const kuponInput = document.getElementById("kuponKoduInput");
     const kupon = kuponInput ? kuponInput.value.trim() : "";
     if (!kupon) return showToast("Lütfen bir kampanya kodu girin.", true);
 
     try {
-        const res = await fetch(`/api/odalar/dinamik-fiyat?odaId=${odaData.id}&giris=${giris}&cikis=${cikis}&kuponKodu=${encodeURIComponent(kupon)}`);
-        const data = await res.json();
+        const res = await fetch(`/api/odalar/dinamik-fiyat?odaId=${odaData.id}&giris=${encodeURIComponent(giris)}&cikis=${encodeURIComponent(cikis)}&kuponKodu=${encodeURIComponent(kupon)}`);
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Kupon geçersiz.");
-        aktifIndirimOrani = data.indirimOrani;
+        aktifIndirimOrani = Number(data.indirimOrani || 0);
+        uygulananKuponKodu = kupon.toUpperCase();
         showToast(`Kupon uygulandı! %${aktifIndirimOrani} indirim kazandınız.`);
         tutarHesapla();
     } catch (err) {
         aktifIndirimOrani = 0;
+        uygulananKuponKodu = "";
         showToast(err.message, true);
         tutarHesapla();
     }
 }
 
-function tutarHesapla() {
+async function tutarHesapla() {
     if (!odaData) return;
-    const g = new Date(document.getElementById("detayGiris").value);
-    const c = new Date(document.getElementById("detayCikis").value);
-    const gece = Math.max(1, Math.round((c - g) / (1000 * 60 * 60 * 24)));
+    const giris = document.getElementById("detayGiris").value;
+    const cikis = document.getElementById("detayCikis").value;
+    const kutu = document.getElementById("fiyatHesapKutusu");
+
+    if (!tarihleriDogrula(giris, cikis, false)) {
+        sonHesaplananToplam = 0;
+        const msg = (giris && giris < getBugunStr())
+            ? "Giriş tarihi bugünden önce olamaz!"
+            : "Çıkış tarihi giriş tarihinden en az 1 gün sonra olmalıdır!";
+        kutu.innerHTML = `<span style="color:#dc2626;font-weight:600;">${msg}</span>`;
+        return;
+    }
+
+    const gece = Math.round((new Date(cikis) - new Date(giris)) / (1000 * 60 * 60 * 24));
     let ekTutar = 0;
     document.querySelectorAll(".ek-hizmet-cb:checked").forEach(cb => {
         ekTutar += parseFloat(cb.dataset.fiyat || "0");
     });
-    const hamOda = gece * odaData.temelFiyat;
-    const indirimTutar = Math.round((hamOda * aktifIndirimOrani) / 100);
-    sonHesaplananToplam = (hamOda - indirimTutar) + ekTutar;
 
-    document.getElementById("fiyatHesapKutusu").innerHTML = `
-        <strong>Konaklama (${gece} Gece):</strong> ${hamOda} ₺<br>
-        ${aktifIndirimOrani > 0 ? `<span style="color:#16a34a;"><strong>Kampanya İndirimi (%${aktifIndirimOrani}):</strong> -${indirimTutar} ₺</span><br>` : ''}
-        <strong>Ek Hizmetler:</strong> ${ekTutar} ₺<br>
-        <strong>Ödenecek Toplam:</strong> <span style="font-size:1.15rem;font-weight:800;color:var(--navy);">${sonHesaplananToplam} ₺</span>
-    `;
+    try {
+        const q = `/api/odalar/dinamik-fiyat?odaId=${odaData.id}&giris=${encodeURIComponent(giris)}&cikis=${encodeURIComponent(cikis)}` +
+            (uygulananKuponKodu ? `&kuponKodu=${encodeURIComponent(uygulananKuponKodu)}` : "");
+        const res = await fetch(q);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Fiyat hesaplanamadı.");
+
+        const hamOda = Number(data.hamToplam ?? (gece * odaData.temelFiyat));
+        const indirimTutari = Number(data.indirimTutari ?? 0);
+        const dinamikOda = Number(data.dinamikToplam ?? hamOda);
+        sonHesaplananToplam = Number((dinamikOda + ekTutar).toFixed(2));
+
+        kutu.innerHTML = `
+            <strong>Konaklama (${gece} Gece, Sezon/Hafta Sonu Dahil):</strong> ${hamOda.toFixed(2)} ₺<br>
+            ${aktifIndirimOrani > 0 ? `<span style="color:#16a34a;"><strong>Kampanya İndirimi (${escapeHtml(uygulananKuponKodu)} - %${aktifIndirimOrani}):</strong> -${indirimTutari.toFixed(2)} ₺</span><br>` : ''}
+            <strong>Ek Hizmetler:</strong> ${ekTutar.toFixed(2)} ₺<br>
+            <strong>Ödenecek Toplam:</strong> <span style="font-size:1.15rem;font-weight:800;color:var(--navy);">${sonHesaplananToplam.toFixed(2)} ₺</span>
+        `;
+        odemeYontemiDegisti();
+    } catch (err) {
+        const hamOda = gece * Number(odaData.temelFiyat || 0);
+        sonHesaplananToplam = Number((hamOda + ekTutar).toFixed(2));
+        kutu.innerHTML = `
+            <strong>Konaklama (${gece} Gece):</strong> ${hamOda.toFixed(2)} ₺<br>
+            <strong>Ek Hizmetler:</strong> ${ekTutar.toFixed(2)} ₺<br>
+            <strong>Ödenecek Toplam:</strong> <span style="font-size:1.15rem;font-weight:800;color:var(--navy);">${sonHesaplananToplam.toFixed(2)} ₺</span>
+        `;
+        odemeYontemiDegisti();
+    }
 }
 
 async function detaydanRezerveEt(e) {
@@ -280,16 +415,59 @@ async function detaydanRezerveEt(e) {
         return;
     }
 
+    const girisTarihi = document.getElementById("detayGiris").value;
+    const cikisTarihi = document.getElementById("detayCikis").value;
+    if (!tarihleriDogrula(girisTarihi, cikisTarihi, true)) {
+        return;
+    }
+
+    const telefon = document.getElementById("detayTelefon")?.value?.trim() || "";
+    const eposta = document.getElementById("detayEposta")?.value?.trim() || "";
+    const adres = document.getElementById("detayAdres")?.value?.trim() || "";
+    if (!telefon || !eposta || !adres) {
+        showToast("Lütfen telefon numarası, e-posta ve adres bilgilerinizi eksiksiz girin.", true);
+        return;
+    }
+
+    const odemeYontemi = document.getElementById("odemeYontemiSec")?.value || "kredi_karti";
+    if (odemeYontemi === "kredi_karti" || odemeYontemi === "kapora") {
+        const kartSahibi = document.getElementById("kartSahibi")?.value?.trim() || "";
+        const kartNo = (document.getElementById("kartNo")?.value || "").replace(/\s+/g, "");
+        const kartSkt = document.getElementById("kartSkt")?.value?.trim() || "";
+        const kartCvv = document.getElementById("kartCvv")?.value?.trim() || "";
+
+        if (kartSahibi.length < 3) {
+            showToast("Lütfen kart üzerindeki ad soyadı girin.", true);
+            return;
+        }
+        if (!/^\d{16}$/.test(kartNo)) {
+            showToast("Lütfen 16 haneli geçerli bir kart numarası girin.", true);
+            return;
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(kartSkt)) {
+            showToast("Lütfen son kullanma tarihini AA/YY formatında girin (örn: 12/28).", true);
+            return;
+        }
+        if (!/^\d{3,4}$/.test(kartCvv)) {
+            showToast("Lütfen 3 veya 4 haneli CVV kodunu girin.", true);
+            return;
+        }
+    }
+
     const seciliHizmetler = [];
-    document.querySelectorAll(".ek-hizmet-cb:checked").forEach(cb => seciliHizmetler.push(parseInt(cb.value)));
+    document.querySelectorAll(".ek-hizmet-cb:checked").forEach(cb => seciliHizmetler.push(parseInt(cb.value, 10)));
 
     const payload = {
-        misafirId: parseInt(misafirId) || 1,
+        misafirId: misafirId ? parseInt(misafirId, 10) : null,
         odaId: odaData.id,
-        girisTarihi: document.getElementById("detayGiris").value,
-        cikisTarihi: document.getElementById("detayCikis").value,
-        kisiSayisi: parseInt(document.getElementById("detayKisi").value),
-        ekHizmetIds: seciliHizmetler
+        girisTarihi,
+        cikisTarihi,
+        kisiSayisi: parseInt(document.getElementById("detayKisi").value, 10),
+        ekHizmetIds: seciliHizmetler,
+        kuponKodu: uygulananKuponKodu || null,
+        telefon,
+        eposta,
+        adres
     };
 
     try {
@@ -298,22 +476,37 @@ async function detaydanRezerveEt(e) {
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Rezervasyon oluşturulamadı.");
 
-        const odemeYontemiEl = document.getElementById("odemeYontemiSec");
+        const toplamTutar = Number(data.toplamTutar || sonHesaplananToplam || 0);
+        const tahsilTutar = (odemeYontemi === "kapora") ? Number((toplamTutar * 0.30).toFixed(2)) : toplamTutar;
+
         const odemeRes = await fetch("/api/odemeler/fatura", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify({
                 rezervasyonId: data.id,
-                tutar: sonHesaplananToplam || data.toplamTutar,
-                yontem: odemeYontemiEl ? odemeYontemiEl.value : "kredi_karti"
+                tutar: tahsilTutar,
+                yontem: odemeYontemi
             })
         });
-        const fatura = await odemeRes.json();
+        const fatura = await odemeRes.json().catch(() => ({}));
 
-        showToast(`Rezervasyon & Ödeme Tamamlandı! Fatura No: ${fatura.faturaNo || '#' + data.id}`);
+        if (!odemeRes.ok) {
+            showToast(`Rezervasyon #${data.id} oluşturuldu fakat ödeme kaydı alınamadı: ${fatura.message || ''}`, true);
+        } else if (odemeYontemi === "kapida_odeme") {
+            showToast(`Rezervasyonunuz (#${data.id}) başarıyla oluşturuldu! Ödemenizi otele giriş (check-in) sırasında yapabilirsiniz.`);
+        } else if (odemeYontemi === "kapora") {
+            showToast(`Rezervasyonunuz (#${data.id}) onaylandı ve %30 kapora (${tahsilTutar.toFixed(2)} ₺) tahsil edildi! Kalan tutar otelde ödenecektir. Fatura No: ${fatura.faturaNo}`);
+        } else {
+            showToast(`Rezervasyonunuz (#${data.id}) ve online kart ödemeniz başarıyla tamamlandı! Fatura No: ${fatura.faturaNo}`);
+        }
+
+        ["kartSahibi", "kartNo", "kartSkt", "kartCvv"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+        });
         odaDetayYukle(odaData.id);
     } catch (err) {
         showToast(err.message, true);

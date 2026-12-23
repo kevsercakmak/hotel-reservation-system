@@ -65,12 +65,17 @@ public class OdaDetayController {
         }
         sonuc.put("gorseller", gorseller);
 
-        // 2. Oda Olanakları
+        // 2. Oda Olanakları (boşsa standart otel olanakları yedek olarak döner)
         List<Object[]> olanakRows = entityManager.createNativeQuery(
                 "SELECT ol.id, ol.ad, ol.ikon FROM olanaklar ol " +
                 "JOIN oda_olanaklari oo ON ol.id = oo.olanak_id WHERE oo.oda_id = :id ORDER BY ol.id ASC")
                 .setParameter("id", id)
                 .getResultList();
+        if (olanakRows.isEmpty()) {
+            olanakRows = entityManager.createNativeQuery(
+                    "SELECT id, ad, ikon FROM olanaklar ORDER BY id ASC")
+                    .getResultList();
+        }
 
         List<Object> olanaklar = new ArrayList<>();
         for (Object[] orow : olanakRows) {

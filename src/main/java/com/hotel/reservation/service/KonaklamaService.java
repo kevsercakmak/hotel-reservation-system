@@ -3,6 +3,7 @@ package com.hotel.reservation.service;
 import com.hotel.reservation.entity.*;
 import com.hotel.reservation.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,12 @@ public class KonaklamaService {
     private final PersonelRepository personelRepository;
     private final EkHizmetRepository ekHizmetRepository;
     private final KonaklamaHizmetiRepository konaklamaHizmetiRepository;
+
+    @Autowired(required = false)
+    private TemizlikOtomasyonService temizlikOtomasyonService;
+
+    @Autowired(required = false)
+    private EmailBildirimService emailBildirimService;
 
     // 1. Check-in İşlemi (Veritabanındaki trg_oda_durumu_guncelle otomatik çalışır)
     @Transactional
@@ -62,7 +69,16 @@ public class KonaklamaService {
         konaklama.setGercekCikisZamani(LocalDateTime.now());
         konaklama.setCikisYapanPersonel(personel);
 
-        return konaklamaRepository.save(konaklama);
+        Konaklama kaydedilen = konaklamaRepository.save(konaklama);
+        if (temizlikOtomasyonService != null && konaklama.getRezervasyon() != null && konaklama.getRezervasyon().getOda() != null) {
+            temizlikOtomasyonService.cikisSonrasiOtomatikPersonelAta(
+                    konaklama.getRezervasyon().getOda().getId(), personel.getAd());
+        }
+        if (emailBildirimService != null && konaklama.getRezervasyon() != null) {
+            emailBildirimService.rezervasyonBildirimiGonder(
+                    konaklama.getRezervasyon().getId(), "Check-out İşleminiz Tamamlandı", null);
+        }
+        return kaydedilen;
     }
 
     // 3. Konaklamaya Ek Hizmet Ekleme (Kahvaltı, Spa, Otopark vb.)

@@ -1,5 +1,7 @@
 package com.hotel.reservation.controller;
 
+import com.hotel.reservation.service.EmailBildirimService;
+import com.hotel.reservation.service.TemizlikOtomasyonService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.http.HttpStatus;
@@ -24,10 +26,21 @@ public class AdminOperasyonController {
     @PersistenceContext
     private EntityManager entityManager;
 
-    private static final Set<String> IZINLI_TURLER = Set.of("image/jpeg", "image/png", "image/webp");
-    private static final long MAX_DOSYA_BOYUTU = 5L * 1024 * 1024; // 5 MB
+    private final TemizlikOtomasyonService temizlikOtomasyonService;
+    private final EmailBildirimService emailBildirimService;
 
-    // 1. GÜVENLİ ODA GÖRSELİ YÜKLEME (Dosya türü ve boyut kontrollü)
+    public AdminOperasyonController(TemizlikOtomasyonService temizlikOtomasyonService,
+                                    EmailBildirimService emailBildirimService) {
+        this.temizlikOtomasyonService = temizlikOtomasyonService;
+        this.emailBildirimService = emailBildirimService;
+    }
+
+    private static final Set<String> IZINLI_TURLER = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
+    private static final Set<String> GECERLI_ODA_DURUMLARI = Set.of("bos", "dolu", "temizlikte", "bakimda");
+    private static final Set<String> GECERLI_REZ_DURUMLARI = Set.of("beklemede", "onayli", "aktif", "iptal", "tamamlandi");
+    private static final Set<String> GECERLI_GOREVLER = Set.of("resepsiyon", "kat_gorevlisi", "temizlik", "teknik", "mutfak", "yonetici");
+
+    // 1. SINIRSIZ ODA GÖRSELİ YÜKLEME (Dosya türü kontrollü, boyut/adet sınırı yok)
     @PostMapping("/odalar/{odaId}/gorsel")
     @Transactional
     public ResponseEntity<Object> odaGorseliYukle(
@@ -37,18 +50,24 @@ public class AdminOperasyonController {
             Authentication auth) {
 
         if (file == null || file.isEmpty()) {
-            throw new RuntimeException("Lütfen bir görsel dosyası seçin.");
-        }
-        if (file.getSize() > MAX_DOSYA_BOYUTU) {
-            throw new RuntimeException("Dosya boyutu 5 MB sınırını aşamaz.");
+            throw new IllegalArgumentException("Lütfen bir görsel dosyası seçin.");
         }
         String contentType = file.getContentType();
-        if (contentType == null || !IZINLI_TURLER.contains(contentType.toLowerCase())) {
-            throw new RuntimeException("Geçersiz dosya türü. Sadece JPG, PNG ve WEBP yüklenebilir.");
+        if (contentType == null || !IZINLI_TURLER.contains(contentType.toLowerCase(Locale.ENGLISH))) {
+            throw new IllegalArgumentException("Geçersiz dosya türü. Sadece JPG, PNG, WEBP veya GIF yüklenebilir.");
+        }
+
+        Number odaVar = (Number) entityManager.createNativeQuery("SELECT COUNT(*) FROM oda WHERE id = :id")
+                .setParameter("id", odaId)
+                .getSingleResult();
+        if (odaVar.longValue() == 0) {
+            throw new IllegalArgumentException("Oda bulunamadı: #" + odaId);
         }
 
         try {
-            String uzanti = contentType.equals("image/png") ? ".png" : (contentType.equals("image/webp") ? ".webp" : ".jpg");
+            String ctLower = contentType.toLowerCase(Locale.ENGLISH);
+            String uzanti = ctLower.equals("image/png") ? ".png"
+                    : (ctLower.equals("image/webp") ? ".webp" : (ctLower.equals("image/gif") ? ".gif" : ".jpg"));
             String dosyaAdi = "oda_" + odaId + "_" + UUID.randomUUID().toString().substring(0, 8) + uzanti;
             Path uploadDir = Paths.get("src/main/resources/static/uploads");
             Files.createDirectories(uploadDir);
@@ -69,17 +88,26 @@ public class AdminOperasyonController {
         }
     }
 
-    // 2. ODA DETAY & DURUM GÜNCELLEME
+    // 2. ODA DETAY & DURUM GÜNCELLEME (Sadece gönderilen alanları günceller, mevcutları korur)
     @PutMapping("/odalar/{id}/detay-guncelle")
     @Transactional
     public ResponseEntity<Object> odaDetayGuncelle(@PathVariable Long id, @RequestBody Map<String, Object> req, Authentication auth) {
-        String durum = req.get("durum").toString();
-        int metrekare = Integer.parseInt(req.get("metrekare").toString());
-        String yatakTipi = req.get("yatakTipi").toString();
-        String manzara = req.get("manzara").toString();
+        String durum = req.get("durum") != null ? req.get("durum").toString().trim().toLowerCase(Locale.ENGLISH) : null;
+        if (durum != null && !GECERLI_ODA_DURUMLARI.contains(durum)) {
+            throw new IllegalArgumentException("Geçersiz oda durumu: " + durum);
+        }
 
-        entityManager.createNativeQuery(
-                "UPDATE oda SET durum = :durum, metrekare = :m2, yatak_tipi = :yatak, manzara = :manzara WHERE id = :id")
+        Integer metrekare = req.get("metrekare") != null ? Integer.parseInt(req.get("metrekare").toString()) : null;
+        String yatakTipi = req.get("yatakTipi") != null ? req.get("yatakTipi").toString().trim() : null;
+        String manzara = req.get("manzara") != null ? req.get("manzara").toString().trim() : null;
+
+        int updated = entityManager.createNativeQuery(
+                "UPDATE oda SET " +
+                "durum = COALESCE(:durum, durum), " +
+                "metrekare = COALESCE(:m2, metrekare), " +
+                "yatak_tipi = COALESCE(:yatak, yatak_tipi), " +
+                "manzara = COALESCE(:manzara, manzara) " +
+                "WHERE id = :id")
                 .setParameter("durum", durum)
                 .setParameter("m2", metrekare)
                 .setParameter("yatak", yatakTipi)
@@ -87,7 +115,11 @@ public class AdminOperasyonController {
                 .setParameter("id", id)
                 .executeUpdate();
 
-        logKaydet(auth, "ODA_GUNCELLEME", "Oda ID #" + id + " güncellendi (Durum: " + durum + ")");
+        if (updated == 0) {
+            throw new IllegalArgumentException("Oda bulunamadı: #" + id);
+        }
+
+        logKaydet(auth, "ODA_GUNCELLEME", "Oda ID #" + id + " güncellendi" + (durum != null ? " (Durum: " + durum + ")" : ""));
         return ResponseEntity.ok(Map.of("mesaj", "Oda bilgileri güncellendi."));
     }
 
@@ -96,9 +128,10 @@ public class AdminOperasyonController {
     @GetMapping("/personeller-detay")
     public ResponseEntity<List<Object>> personelleriGetir() {
         List<Object[]> rows = entityManager.createNativeQuery(
-                "SELECT id, ad, soyad, gorev, COALESCE(telefon, '-'), COALESCE(vardiya, '08:00 - 16:00'), " +
-                "COALESCE(maas, 28000), ise_giris_tarihi, COALESCE(aktif, true) " +
-                "FROM personel ORDER BY aktif DESC, id ASC")
+                "SELECT p.id, p.ad, p.soyad, p.gorev, COALESCE(p.telefon, '-'), COALESCE(p.vardiya, '08:00 - 16:00'), " +
+                "COALESCE(p.maas, 28000), p.ise_giris_tarihi, COALESCE(p.aktif, true), " +
+                "EXISTS (SELECT 1 FROM kullanici k WHERE k.personel_id = p.id) AS hesap_var " +
+                "FROM personel p ORDER BY p.aktif DESC, p.id ASC")
                 .getResultList();
 
         List<Object> list = new ArrayList<>();
@@ -113,6 +146,7 @@ public class AdminOperasyonController {
             m.put("maas", r[6]);
             m.put("iseGirisTarihi", r[7] != null ? r[7].toString() : "");
             m.put("aktif", r[8]);
+            m.put("hesapVar", r[9]);
             list.add(m);
         }
         return ResponseEntity.ok(list);
@@ -121,12 +155,24 @@ public class AdminOperasyonController {
     @PostMapping("/personeller-detay")
     @Transactional
     public ResponseEntity<Object> personelEkle(@RequestBody Map<String, Object> req, Authentication auth) {
+        if (req.get("ad") == null || req.get("soyad") == null || req.get("gorev") == null) {
+            throw new IllegalArgumentException("Ad, soyad ve görev alanları zorunludur.");
+        }
         String ad = req.get("ad").toString().trim();
         String soyad = req.get("soyad").toString().trim();
-        String gorev = req.get("gorev").toString().trim();
+        String gorev = req.get("gorev").toString().trim().toLowerCase(Locale.ENGLISH);
+        if (ad.isBlank() || soyad.isBlank()) {
+            throw new IllegalArgumentException("Ad ve soyad boş bırakılamaz.");
+        }
+        if (!GECERLI_GOREVLER.contains(gorev)) {
+            throw new IllegalArgumentException("Geçersiz görev: " + gorev);
+        }
         String telefon = req.get("telefon") != null ? req.get("telefon").toString().trim() : "-";
         String vardiya = req.get("vardiya") != null ? req.get("vardiya").toString().trim() : "08:00 - 16:00";
         BigDecimal maas = req.get("maas") != null ? new BigDecimal(req.get("maas").toString()) : new BigDecimal("28000");
+        if (maas.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Maaş negatif olamaz.");
+        }
 
         entityManager.createNativeQuery(
                 "INSERT INTO personel (ad, soyad, gorev, telefon, vardiya, maas, ise_giris_tarihi, aktif) " +
@@ -193,22 +239,27 @@ public class AdminOperasyonController {
             @RequestBody Map<String, String> body,
             Authentication auth) {
 
-        String yeniDurum = body.get("durum");
-        entityManager.createNativeQuery("UPDATE rezervasyon SET durum = :durum WHERE id = :id")
+        String yeniDurum = body.get("durum") != null ? body.get("durum").trim().toLowerCase(Locale.ENGLISH) : "";
+        if ("aktif".equals(yeniDurum) || "tamamlandi".equals(yeniDurum)) {
+            throw new IllegalStateException("Check-in ve Check-out işlemleri yalnızca Resepsiyon panelinden yapılabilir.");
+        }
+        if (!Set.of("beklemede", "onayli", "iptal").contains(yeniDurum)) {
+            throw new IllegalArgumentException("Geçersiz rezervasyon durumu: " + yeniDurum);
+        }
+        int updated = entityManager.createNativeQuery("UPDATE rezervasyon SET durum = :durum WHERE id = :id")
                 .setParameter("durum", yeniDurum)
                 .setParameter("id", id)
                 .executeUpdate();
+        if (updated == 0) {
+            throw new IllegalArgumentException("Rezervasyon bulunamadı: #" + id);
+        }
 
-        // Check-in ise odayı 'dolu', check-out ise 'temizlikte', iptal ise 'bos' yap
-        if ("aktif".equals(yeniDurum)) {
-            entityManager.createNativeQuery("UPDATE oda SET durum = 'dolu' WHERE id = (SELECT oda_id FROM rezervasyon WHERE id = :id)")
-                    .setParameter("id", id).executeUpdate();
-        } else if ("tamamlandi".equals(yeniDurum)) {
-            entityManager.createNativeQuery("UPDATE oda SET durum = 'temizlikte' WHERE id = (SELECT oda_id FROM rezervasyon WHERE id = :id)")
-                    .setParameter("id", id).executeUpdate();
+        if ("onayli".equals(yeniDurum)) {
+            emailBildirimService.rezervasyonBildirimiGonder(id, "Rezervasyonunuz Onaylandı", "Konaklamanız için sabırsızlanıyoruz.");
         } else if ("iptal".equals(yeniDurum)) {
-            entityManager.createNativeQuery("UPDATE oda SET durum = 'bos' WHERE id = (SELECT oda_id FROM rezervasyon WHERE id = :id)")
+            entityManager.createNativeQuery("UPDATE oda SET durum = 'bos' WHERE id = (SELECT oda_id FROM rezervasyon WHERE id = :id) AND durum <> 'dolu'")
                     .setParameter("id", id).executeUpdate();
+            emailBildirimService.rezervasyonBildirimiGonder(id, "Rezervasyonunuz İptal Edildi", null);
         }
 
         logKaydet(auth, "REZERVASYON_DURUM", "Rezervasyon #" + id + " -> " + yeniDurum);

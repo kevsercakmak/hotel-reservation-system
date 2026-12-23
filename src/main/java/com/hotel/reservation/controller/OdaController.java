@@ -1,6 +1,7 @@
 package com.hotel.reservation.controller;
 
 import com.hotel.reservation.entity.Oda;
+import com.hotel.reservation.entity.OdaTipi;
 import com.hotel.reservation.service.OdaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -21,6 +22,11 @@ public class OdaController {
     @GetMapping
     public ResponseEntity<List<Oda>> tumOdalar() {
         return ResponseEntity.ok(odaService.tumOdalar());
+    }
+
+    @GetMapping("/tipler")
+    public ResponseEntity<List<OdaTipi>> tumOdaTipleri() {
+        return ResponseEntity.ok(odaService.tumOdaTipleri());
     }
 
     @GetMapping("/musait")

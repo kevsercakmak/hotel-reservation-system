@@ -28,4 +28,7 @@ public class Oda {
 
     @Column(name = "durum", nullable = false, length = 20)
     private String durum; // 'bos', 'dolu', 'temizlikte', 'bakimda'
+
+    @Transient
+    private String kapakUrl;
 }

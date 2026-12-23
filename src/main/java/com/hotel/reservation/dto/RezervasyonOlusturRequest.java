@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 public class RezervasyonOlusturRequest {
@@ -28,4 +29,9 @@ public class RezervasyonOlusturRequest {
     @NotNull(message = "Kişi sayısı zorunludur")
     @Min(value = 1, message = "En az 1 kişi olmalıdır")
     private Integer kisiSayisi;
+
+    private String telefon;
+    private String eposta;
+    private String adres;
+    private List<Long> ekHizmetIds;
 }
