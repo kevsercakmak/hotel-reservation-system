@@ -1,5 +1,7 @@
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 -- 1. Misafir Tablosu
-CREATE TABLE Misafir (
+CREATE TABLE IF NOT EXISTS Misafir (
     id SERIAL PRIMARY KEY,
     ad VARCHAR(50) NOT NULL,
     soyad VARCHAR(50) NOT NULL,
@@ -20,13 +22,13 @@ CREATE TABLE IF NOT EXISTS Personel (
 );
 
 -- 3. Kullanici Tablosu
-CREATE TABLE Kullanici (
+CREATE TABLE IF NOT EXISTS Kullanici (
     id SERIAL PRIMARY KEY,
     kullanici_adi VARCHAR(50) UNIQUE NOT NULL,
-    sifre_hash VARCHAR(255) NOT NULL,
+    sifre_hash VARCHAR(255) NOT NULL CHECK (sifre_hash LIKE '$2a$%' OR sifre_hash LIKE '$2b$%' OR sifre_hash LIKE '$2y$%'),
     rol VARCHAR(20) NOT NULL CHECK (rol IN ('misafir', 'resepsiyon', 'yonetici')),
-    misafir_id INT REFERENCES Misafir(id) ON DELETE SET NULL,
-    personel_id INT REFERENCES Personel(id) ON DELETE SET NULL,
+    misafir_id INT UNIQUE REFERENCES Misafir(id) ON DELETE RESTRICT,
+    personel_id INT UNIQUE REFERENCES Personel(id) ON DELETE RESTRICT,
     CONSTRAINT chk_kullanici_baglanti CHECK (
         (rol = 'misafir' AND misafir_id IS NOT NULL AND personel_id IS NULL) OR
         (rol IN ('resepsiyon', 'yonetici') AND personel_id IS NOT NULL AND misafir_id IS NULL)
@@ -34,25 +36,25 @@ CREATE TABLE Kullanici (
 );
 
 -- 4. Oda Tipi Tablosu
-CREATE TABLE OdaTipi (
+CREATE TABLE IF NOT EXISTS OdaTipi (
     id SERIAL PRIMARY KEY,
     tip_adi VARCHAR(50) UNIQUE NOT NULL,
     kapasite INT NOT NULL CHECK (kapasite > 0),
     aciklama TEXT,
-    temel_fiyat NUMERIC(10, 2) NOT NULL CHECK (temel_fiyat >= 0)
+    temel_fiyat NUMERIC(10, 2) NOT NULL CHECK (temel_fiyat > 0)
 );
 
 -- 5. Oda Tablosu
-CREATE TABLE Oda (
+CREATE TABLE IF NOT EXISTS Oda (
     id SERIAL PRIMARY KEY,
     oda_numarasi VARCHAR(10) UNIQUE NOT NULL,
     kat INT NOT NULL,
-    oda_tipi_id INT NOT NULL REFERENCES OdaTipi(id),
+    oda_tipi_id INT NOT NULL REFERENCES OdaTipi(id) ON DELETE RESTRICT,
     durum VARCHAR(20) NOT NULL DEFAULT 'bos' CHECK (durum IN ('bos', 'dolu', 'temizlikte', 'bakimda'))
 );
 
 -- 6. Sezon Fiyatı Tablosu
-CREATE TABLE SezonFiyati (
+CREATE TABLE IF NOT EXISTS SezonFiyati (
     id SERIAL PRIMARY KEY,
     oda_tipi_id INT NOT NULL REFERENCES OdaTipi(id) ON DELETE CASCADE,
     baslangic_tarihi DATE NOT NULL,
@@ -64,8 +66,8 @@ CREATE TABLE SezonFiyati (
 -- 7. Rezervasyon Tablosu
 CREATE TABLE IF NOT EXISTS Rezervasyon (
     id SERIAL PRIMARY KEY,
-    misafir_id INT NOT NULL REFERENCES Misafir(id),
-    oda_id INT NOT NULL REFERENCES Oda(id),
+    misafir_id INT NOT NULL REFERENCES Misafir(id) ON DELETE RESTRICT,
+    oda_id INT NOT NULL REFERENCES Oda(id) ON DELETE RESTRICT,
     giris_tarihi DATE NOT NULL,
     cikis_tarihi DATE NOT NULL,
     kisi_sayisi INT NOT NULL CHECK (kisi_sayisi > 0),
@@ -75,65 +77,83 @@ CREATE TABLE IF NOT EXISTS Rezervasyon (
 );
 
 -- 8. Konaklama Tablosu
-CREATE TABLE Konaklama (
+CREATE TABLE IF NOT EXISTS Konaklama (
     id SERIAL PRIMARY KEY,
-    rezervasyon_id INT UNIQUE NOT NULL REFERENCES Rezervasyon(id),
+    rezervasyon_id INT UNIQUE NOT NULL REFERENCES Rezervasyon(id) ON DELETE RESTRICT,
     gercek_giris TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     gercek_cikis TIMESTAMP,
-    giris_yapan_personel_id INT NOT NULL REFERENCES Personel(id),
-    cikis_yapan_personel_id INT REFERENCES Personel(id)
+    giris_yapan_personel_id INT NOT NULL REFERENCES Personel(id) ON DELETE RESTRICT,
+    cikis_yapan_personel_id INT REFERENCES Personel(id) ON DELETE SET NULL,
+    CONSTRAINT chk_konaklama_tarih CHECK (gercek_cikis IS NULL OR gercek_cikis >= gercek_giris)
 );
 
 -- 9. Ek Hizmet Tablosu
-CREATE TABLE EkHizmet (
+CREATE TABLE IF NOT EXISTS EkHizmet (
     id SERIAL PRIMARY KEY,
-    hizmet_adi VARCHAR(100) NOT NULL,
-    birim_fiyat NUMERIC(10, 2) NOT NULL CHECK (birim_fiyat >= 0)
+    hizmet_adi VARCHAR(100) UNIQUE NOT NULL,
+    birim_fiyat NUMERIC(10, 2) NOT NULL CHECK (birim_fiyat > 0),
+    aciklama TEXT
 );
 
 -- 10. Konaklama Hizmeti 
-CREATE TABLE KonaklamaHizmeti (
+CREATE TABLE IF NOT EXISTS KonaklamaHizmeti (
     id SERIAL PRIMARY KEY,
-    konaklama_id INT NOT NULL REFERENCES Konaklama(id) ON DELETE CASCADE,
-    ek_hizmet_id INT NOT NULL REFERENCES EkHizmet(id),
+    konaklama_id INT NOT NULL REFERENCES Konaklama(id) ON DELETE RESTRICT,
+    ek_hizmet_id INT NOT NULL REFERENCES EkHizmet(id) ON DELETE RESTRICT,
     adet INT NOT NULL DEFAULT 1 CHECK (adet > 0),
     tarih TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 11. Ödeme Tablosu
-CREATE TABLE Odeme (
+CREATE TABLE IF NOT EXISTS Odeme (
     id SERIAL PRIMARY KEY,
-    konaklama_id INT NOT NULL REFERENCES Konaklama(id),
-    tutar NUMERIC(10, 2) NOT NULL CHECK (tutar >= 0),
-    odeme_turu VARCHAR(20) NOT NULL CHECK (odeme_turu IN ('nakit', 'kart')),
+    konaklama_id INT NOT NULL REFERENCES Konaklama(id) ON DELETE RESTRICT,
+    tutar NUMERIC(10, 2) NOT NULL CHECK (tutar > 0),
+    odeme_turu VARCHAR(20) NOT NULL CHECK (LOWER(odeme_turu) IN ('nakit', 'kart', 'havale', 'eft')),
     tarih TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 12. Temizlik Kaydı Tablosu
-CREATE TABLE TemizlikKaydi (
+CREATE TABLE IF NOT EXISTS TemizlikKaydi (
     id SERIAL PRIMARY KEY,
-    oda_id INT NOT NULL REFERENCES Oda(id),
-    personel_id INT NOT NULL REFERENCES Personel(id),
+    oda_id INT NOT NULL REFERENCES Oda(id) ON DELETE RESTRICT,
+    personel_id INT NOT NULL REFERENCES Personel(id) ON DELETE RESTRICT,
     tarih TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     durum VARCHAR(30) NOT NULL CHECK (durum IN ('basladi', 'tamamlandi', 'kontrol_edildi'))
 );
 
--- 13. İşlem Log Tablosu
-CREATE TABLE IslemLog (
+-- 13. İşlem Log Tablosu (JSONB eski/yeni veri ve yalnızca değişen alanların farkı)
+CREATE TABLE IF NOT EXISTS IslemLog (
     id SERIAL PRIMARY KEY,
     tablo_adi VARCHAR(50) NOT NULL,
     islem_turu VARCHAR(10) NOT NULL,
     islem_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     eski_veri JSONB,
-    yeni_veri JSONB
+    yeni_veri JSONB,
+    degisen_alanlar JSONB
 );
 
--- 1. TRIGGER: Çakışan Rezervasyonları Engelleyen Tetikleyici
+-- 1. TRIGGER & EXCLUDE KISITI: Eşzamanlı Çakışan Rezervasyonları Engelleyen Koruma
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'excl_rezervasyon_oda_tarih'
+    ) THEN
+        ALTER TABLE Rezervasyon
+        ADD CONSTRAINT excl_rezervasyon_oda_tarih
+        EXCLUDE USING gist (
+            oda_id WITH =,
+            daterange(giris_tarihi, cikis_tarihi, '[)') WITH &&
+        ) WHERE (durum <> 'iptal');
+    END IF;
+END $$;
 
 CREATE OR REPLACE FUNCTION fn_kontrol_rezervasyon_cakisma()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.durum <> 'iptal' THEN
+        PERFORM pg_advisory_xact_lock(NEW.oda_id);
         IF EXISTS (
             SELECT 1 FROM Rezervasyon
             WHERE oda_id = NEW.oda_id
@@ -188,22 +208,39 @@ FOR EACH ROW
 EXECUTE FUNCTION fn_oda_durumu_guncelle();
 
 
--- 3. TRIGGER: Rezervasyon ve Ödeme İşlemlerini Loglama
+-- 3. TRIGGER: Rezervasyon, Ödeme, Konaklama ve Oda İşlemlerini JSONB Farkı ile Loglama
 
 CREATE OR REPLACE FUNCTION fn_kayit_islem_log()
 RETURNS TRIGGER AS $$
+DECLARE
+    v_eski JSONB;
+    v_yeni JSONB;
+    v_fark JSONB;
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        INSERT INTO IslemLog (tablo_adi, islem_turu, yeni_veri)
-        VALUES (TG_TABLE_NAME, TG_OP, row_to_json(NEW));
+        v_yeni := to_jsonb(NEW);
+        INSERT INTO IslemLog (tablo_adi, islem_turu, yeni_veri, degisen_alanlar)
+        VALUES (TG_TABLE_NAME, TG_OP, v_yeni, v_yeni);
         RETURN NEW;
     ELSIF TG_OP = 'UPDATE' THEN
-        INSERT INTO IslemLog (tablo_adi, islem_turu, eski_veri, yeni_veri)
-        VALUES (TG_TABLE_NAME, TG_OP, row_to_json(OLD), row_to_json(NEW));
+        v_eski := to_jsonb(OLD);
+        v_yeni := to_jsonb(NEW);
+        SELECT COALESCE(
+            jsonb_object_agg(n.key, jsonb_build_object('eski', o.value, 'yeni', n.value)),
+            '{}'::JSONB
+        )
+        INTO v_fark
+        FROM jsonb_each(v_yeni) n
+        LEFT JOIN jsonb_each(v_eski) o ON o.key = n.key
+        WHERE o.value IS DISTINCT FROM n.value;
+
+        INSERT INTO IslemLog (tablo_adi, islem_turu, eski_veri, yeni_veri, degisen_alanlar)
+        VALUES (TG_TABLE_NAME, TG_OP, v_eski, v_yeni, v_fark);
         RETURN NEW;
     ELSIF TG_OP = 'DELETE' THEN
-        INSERT INTO IslemLog (tablo_adi, islem_turu, eski_veri)
-        VALUES (TG_TABLE_NAME, TG_OP, row_to_json(OLD));
+        v_eski := to_jsonb(OLD);
+        INSERT INTO IslemLog (tablo_adi, islem_turu, eski_veri, degisen_alanlar)
+        VALUES (TG_TABLE_NAME, TG_OP, v_eski, v_eski);
         RETURN OLD;
     END IF;
     RETURN NULL;
@@ -221,6 +258,43 @@ CREATE TRIGGER trg_log_odeme
 AFTER INSERT OR UPDATE OR DELETE ON Odeme
 FOR EACH ROW
 EXECUTE FUNCTION fn_kayit_islem_log();
+
+DROP TRIGGER IF EXISTS trg_log_konaklama ON Konaklama;
+CREATE TRIGGER trg_log_konaklama
+AFTER INSERT OR UPDATE OR DELETE ON Konaklama
+FOR EACH ROW
+EXECUTE FUNCTION fn_kayit_islem_log();
+
+DROP TRIGGER IF EXISTS trg_log_oda ON Oda;
+CREATE TRIGGER trg_log_oda
+AFTER INSERT OR UPDATE OR DELETE ON Oda
+FOR EACH ROW
+EXECUTE FUNCTION fn_kayit_islem_log();
+
+-- 3b. TRIGGER: SezonFiyati Tablosunda Aynı Oda Tipi İçin Çakışan Sezon Tarihlerini Engelleme
+
+CREATE OR REPLACE FUNCTION fn_kontrol_sezon_fiyati_cakisma()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM SezonFiyati
+        WHERE oda_tipi_id = NEW.oda_tipi_id
+          AND id <> COALESCE(NEW.id, 0)
+          AND NEW.baslangic_tarihi <= bitis_tarihi
+          AND NEW.bitis_tarihi >= baslangic_tarihi
+    ) THEN
+        RAISE EXCEPTION 'Bu oda tipi için seçilen sezon tarih aralığı (% - %) mevcut bir sezon fiyatı ile çakışmaktadır!',
+            NEW.baslangic_tarihi, NEW.bitis_tarihi;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_sezon_fiyati_cakisma ON SezonFiyati;
+CREATE TRIGGER trg_sezon_fiyati_cakisma
+BEFORE INSERT OR UPDATE ON SezonFiyati
+FOR EACH ROW
+EXECUTE FUNCTION fn_kontrol_sezon_fiyati_cakisma();
 
 -- 4. STORED PROCEDURE & VIEW TANIMLARI
 CREATE OR REPLACE FUNCTION sp_bos_odalari_getir(p_giris_tarihi DATE, p_cikis_tarihi DATE, p_oda_tipi_id INT DEFAULT NULL)
@@ -246,33 +320,43 @@ CREATE OR REPLACE FUNCTION sp_konaklama_tutari_hesapla(
     OUT p_genel_toplam NUMERIC
 ) AS $$
 DECLARE
-    v_oda_id INT; v_giris DATE; v_cikis DATE; v_gunluk DATE; v_gecelik NUMERIC; v_oda_tipi_id INT; v_temel_fiyat NUMERIC;
+    v_rez_id INT; v_oda_id INT; v_giris DATE; v_cikis DATE; v_gunluk DATE;
+    v_gecelik NUMERIC; v_oda_tipi_id INT; v_temel_fiyat NUMERIC;
+    v_rez_toplam NUMERIC; v_on_odeme NUMERIC;
 BEGIN
-    SELECT r.oda_id, r.giris_tarihi, r.cikis_tarihi, o.oda_tipi_id, ot.temel_fiyat
-    INTO v_oda_id, v_giris, v_cikis, v_oda_tipi_id, v_temel_fiyat
+    SELECT r.id, r.oda_id, r.giris_tarihi, r.cikis_tarihi, o.oda_tipi_id, ot.temel_fiyat, COALESCE(r.toplam_tutar, 0)
+    INTO v_rez_id, v_oda_id, v_giris, v_cikis, v_oda_tipi_id, v_temel_fiyat, v_rez_toplam
     FROM Konaklama k
     JOIN Rezervasyon r ON k.rezervasyon_id = r.id
     JOIN Oda o ON r.oda_id = o.id
     JOIN OdaTipi ot ON o.oda_tipi_id = ot.id
     WHERE k.id = p_konaklama_id;
 
-    p_oda_tutari := 0;
-    v_gunluk := v_giris;
-    WHILE v_gunluk < v_cikis LOOP
-        SELECT COALESCE(
-            (SELECT gecelik_fiyat FROM SezonFiyati WHERE oda_tipi_id = v_oda_tipi_id AND v_gunluk BETWEEN baslangic_tarihi AND bitis_tarihi LIMIT 1),
-            v_temel_fiyat
-        ) INTO v_gecelik;
-        p_oda_tutari := p_oda_tutari + v_gecelik;
-        v_gunluk := v_gunluk + INTERVAL '1 day';
-    END LOOP;
+    IF v_rez_toplam > 0 THEN
+        p_oda_tutari := v_rez_toplam;
+    ELSE
+        p_oda_tutari := 0;
+        v_gunluk := v_giris;
+        WHILE v_gunluk < v_cikis LOOP
+            SELECT COALESCE(
+                (SELECT gecelik_fiyat FROM SezonFiyati WHERE oda_tipi_id = v_oda_tipi_id AND v_gunluk BETWEEN baslangic_tarihi AND bitis_tarihi LIMIT 1),
+                v_temel_fiyat
+            ) INTO v_gecelik;
+            p_oda_tutari := p_oda_tutari + v_gecelik;
+            v_gunluk := v_gunluk + INTERVAL '1 day';
+        END LOOP;
+    END IF;
 
     SELECT COALESCE(SUM(kh.adet * eh.birim_fiyat), 0) INTO p_hizmet_tutari
     FROM KonaklamaHizmeti kh
     JOIN EkHizmet eh ON kh.ek_hizmet_id = eh.id
     WHERE kh.konaklama_id = p_konaklama_id;
 
-    p_genel_toplam := p_oda_tutari + p_hizmet_tutari;
+    SELECT COALESCE(SUM(tutar), 0) INTO v_on_odeme
+    FROM odemeler
+    WHERE rezervasyon_id = v_rez_id AND durum = 'odendi';
+
+    p_genel_toplam := GREATEST(p_oda_tutari + p_hizmet_tutari - v_on_odeme, 0);
 END;
 $$ LANGUAGE plpgsql;
 
@@ -300,25 +384,6 @@ BEGIN
             WHERE om.durum = 'odendi'
               AND EXTRACT(YEAR FROM om.odeme_tarihi) = p_yil
               AND EXTRACT(MONTH FROM om.odeme_tarihi) = p_ay
-              AND NOT EXISTS (
-                  SELECT 1 FROM konaklama k
-                  JOIN odeme od ON od.konaklama_id = k.id
-                  WHERE k.rezervasyon_id = om.rezervasyon_id
-              )
-        ), 0)
-        + COALESCE((
-            SELECT SUM(COALESCE(r.toplam_tutar, 0)) FROM Rezervasyon r
-            WHERE r.durum IN ('onayli', 'aktif', 'tamamlandi')
-              AND r.giris_tarihi <= v_ay_bitis AND r.cikis_tarihi >= v_ay_baslangic
-              AND NOT EXISTS (
-                  SELECT 1 FROM konaklama k
-                  JOIN odeme od ON od.konaklama_id = k.id
-                  WHERE k.rezervasyon_id = r.id
-              )
-              AND NOT EXISTS (
-                  SELECT 1 FROM odemeler om
-                  WHERE om.rezervasyon_id = r.id AND om.durum = 'odendi'
-              )
         ), 0)
     INTO toplam_gelir;
 
@@ -386,10 +451,19 @@ INSERT INTO OdaTipi (tip_adi, kapasite, aciklama, temel_fiyat) VALUES
 ('Engelli Odası', 2, 'Engelsiz erişime tam uyumlu konforlu oda', 1500.00)
 ON CONFLICT (tip_adi) DO NOTHING;
 
-INSERT INTO SezonFiyati (oda_tipi_id, baslangic_tarihi, bitis_tarihi, gecelik_fiyat) VALUES
-(1, '2026-06-01', '2026-08-31', 2200.00),
-(2, '2026-06-01', '2026-08-31', 3500.00),
-(3, '2026-06-01', '2026-08-31', 6000.00);
+INSERT INTO SezonFiyati (oda_tipi_id, baslangic_tarihi, bitis_tarihi, gecelik_fiyat)
+SELECT v.oda_tipi_id, v.baslangic_tarihi, v.bitis_tarihi, v.gecelik_fiyat
+FROM (VALUES
+    (1, DATE '2026-06-01', DATE '2026-08-31', 2200.00),
+    (2, DATE '2026-06-01', DATE '2026-08-31', 3500.00),
+    (3, DATE '2026-06-01', DATE '2026-08-31', 6000.00)
+) AS v(oda_tipi_id, baslangic_tarihi, bitis_tarihi, gecelik_fiyat)
+WHERE NOT EXISTS (
+    SELECT 1 FROM SezonFiyati s
+    WHERE s.oda_tipi_id = v.oda_tipi_id
+      AND v.baslangic_tarihi <= s.bitis_tarihi
+      AND v.bitis_tarihi >= s.baslangic_tarihi
+);
 
 INSERT INTO Oda (oda_numarasi, kat, oda_tipi_id, durum)
 SELECT 
@@ -399,12 +473,16 @@ FROM generate_series(1, 4) AS kat
 CROSS JOIN generate_series(1, 5) AS oda_sira
 ON CONFLICT (oda_numarasi) DO NOTHING;
 
-INSERT INTO Personel (ad, soyad, gorev, ise_giris_tarihi) VALUES
-('Ahmet', 'Yılmaz', 'resepsiyon', '2024-01-15'),
-('Ayşe', 'Demir', 'resepsiyon', '2024-03-01'),
-('Mehmet', 'Kaya', 'kat_gorevlisi', '2024-02-10'),
-('Fatma', 'Çelik', 'kat_gorevlisi', '2024-02-15'),
-('Zeynep', 'Öztürk', 'yonetici', '2023-11-01');
+INSERT INTO Personel (ad, soyad, gorev, ise_giris_tarihi)
+SELECT v.ad, v.soyad, v.gorev, v.ise_giris_tarihi
+FROM (VALUES
+    ('Ahmet', 'Yılmaz', 'resepsiyon', DATE '2024-01-15'),
+    ('Ayşe', 'Demir', 'resepsiyon', DATE '2024-03-01'),
+    ('Mehmet', 'Kaya', 'kat_gorevlisi', DATE '2024-02-10'),
+    ('Fatma', 'Çelik', 'kat_gorevlisi', DATE '2024-02-15'),
+    ('Zeynep', 'Öztürk', 'yonetici', DATE '2023-11-01')
+) AS v(ad, soyad, gorev, ise_giris_tarihi)
+WHERE NOT EXISTS (SELECT 1 FROM Personel p WHERE p.ad = v.ad AND p.soyad = v.soyad);
 
 INSERT INTO EkHizmet (hizmet_adi, birim_fiyat, aciklama) VALUES
 ('Spa', 500.00, 'Sauna, buhar odası ve spa alanı girişi'),
@@ -436,6 +514,7 @@ SELECT
     CASE WHEN b < 7 THEN 'tamamlandi' WHEN b = 7 THEN 'onayli' ELSE 'beklemede' END
 FROM generate_series(0, 9) AS b
 CROSS JOIN generate_series(1, 20) AS o
+WHERE NOT EXISTS (SELECT 1 FROM Rezervasyon)
 ORDER BY b, o;
 
 -- 1. Rezervasyon tablosuna toplam_tutar (backend uyumu), erken giriş/geç çıkış ve özel not
@@ -494,7 +573,11 @@ ALTER TABLE Misafir
     ADD COLUMN IF NOT EXISTS sadakat_puani INT DEFAULT 0,
     ADD COLUMN IF NOT EXISTS crm_notu TEXT,
     ADD COLUMN IF NOT EXISTS kara_liste BOOLEAN DEFAULT FALSE,
-    ADD COLUMN IF NOT EXISTS adres TEXT;
+    ADD COLUMN IF NOT EXISTS adres TEXT,
+    ADD COLUMN IF NOT EXISTS kvkk_onay BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS kvkk_onay_tarihi TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS kvkk_versiyon VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS anonimlestirildi BOOLEAN DEFAULT FALSE;
 
 ALTER TABLE EkHizmet
     ADD COLUMN IF NOT EXISTS aciklama TEXT;
@@ -551,8 +634,8 @@ CREATE TABLE IF NOT EXISTS kampanyalar (
 
 CREATE TABLE IF NOT EXISTS odemeler (
     id SERIAL PRIMARY KEY,
-    rezervasyon_id INT NOT NULL REFERENCES Rezervasyon(id) ON DELETE CASCADE,
-    tutar NUMERIC(10, 2) NOT NULL CHECK (tutar >= 0),
+    rezervasyon_id INT NOT NULL REFERENCES Rezervasyon(id) ON DELETE RESTRICT,
+    tutar NUMERIC(10, 2) NOT NULL CHECK (tutar > 0),
     yontem VARCHAR(50) NOT NULL,
     durum VARCHAR(30) NOT NULL DEFAULT 'odendi',
     fatura_no VARCHAR(50) UNIQUE NOT NULL,

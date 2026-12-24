@@ -1,6 +1,6 @@
-let token = localStorage.getItem("jwt_token") || "";
-let currentUser = localStorage.getItem("jwt_user") || "";
-let misafirId = localStorage.getItem("jwt_misafir_id") || "";
+let token = localStorage.getItem("guest_jwt_token") || "";
+let currentUser = localStorage.getItem("guest_jwt_user") || "";
+let misafirId = localStorage.getItem("guest_misafir_id") || "";
 
 let odaData = null;
 let aktifGorseller = [];
@@ -60,8 +60,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const today = new Date();
     const out = new Date(today);
     out.setDate(out.getDate() + 2);
-    const todayStr = today.toISOString().split("T")[0];
-    const outStr = out.toISOString().split("T")[0];
+    const fmtLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const todayStr = fmtLocal(today);
+    const outStr = fmtLocal(out);
     const girisEl = document.getElementById("detayGiris");
     const cikisEl = document.getElementById("detayCikis");
     if (girisEl) { girisEl.value = todayStr; girisEl.min = todayStr; }
@@ -79,54 +80,88 @@ document.addEventListener("DOMContentLoaded", () => {
     odemeYontemiDegisti();
 });
 
-function odemeYontemiDegisti() {
-    const yontem = document.getElementById("odemeYontemiSec")?.value || "kredi_karti";
-    const kartKutu = document.getElementById("kartBilgiKutusu");
-    const kaporaNot = document.getElementById("kaporaNotu");
-    const kartGerekli = (yontem === "kredi_karti" || yontem === "kapora");
+function kartNoFormatla(el) {
+    const rakamlar = String(el.value || "").replace(/\D/g, "").slice(0, 16);
+    el.value = rakamlar.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
+}
 
-    if (kartKutu) kartKutu.classList.toggle("hidden", !kartGerekli);
+function kartSktFormatla(el) {
+    const rakamlar = String(el.value || "").replace(/\D/g, "").slice(0, 4);
+    el.value = rakamlar.length > 2 ? `${rakamlar.slice(0, 2)}/${rakamlar.slice(2)}` : rakamlar;
+}
+
+function odemeYontemiDegisti() {
+    const yontem = document.getElementById("odemeYontemiSec")?.value || "kapida_odeme";
+    const baslikEl = document.getElementById("odemeBilgiBaslik");
+    const metinEl = document.getElementById("odemeBilgiMetni");
+    const kartAlani = document.getElementById("kartBilgiAlani");
+    const kartMi = (yontem === "kredi_karti" || yontem === "kapora_30");
+
+    if (kartAlani) {
+        kartAlani.classList.toggle("hidden", !kartMi);
+    }
     ["kartSahibi", "kartNo", "kartSkt", "kartCvv"].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.required = kartGerekli;
+        if (el) el.required = kartMi;
     });
-    if (kaporaNot) {
-        if (yontem === "kapora") {
-            const kaporaTutar = (sonHesaplananToplam * 0.30).toFixed(2);
-            kaporaNot.textContent = `Şimdi karttan tahsil edilecek %30 kapora: ${kaporaTutar} ₺ (Kalan %70 otelde ödenecektir).`;
-            kaporaNot.classList.remove("hidden");
-        } else {
-            kaporaNot.classList.add("hidden");
-        }
+
+    if (!baslikEl || !metinEl) return;
+    if (yontem === "kapida_odeme") {
+        baslikEl.textContent = "🏨 Otelde / Kapıda Ödeme";
+        metinEl.textContent = "Rezervasyonunuz onaylanır; ödemenizi otele giriş (check-in) sırasında nakit veya kart ile yapabilirsiniz.";
+    } else if (yontem === "havale") {
+        baslikEl.textContent = "🏦 Banka Havalesi / EFT";
+        metinEl.textContent = "Ödemenizi banka havalesi / EFT ile gerçekleştirebilirsiniz. Transfer açıklamasına rezervasyon numaranızı yazınız.";
+    } else if (yontem === "kapora_30") {
+        const kaporaTutar = (sonHesaplananToplam * 0.30).toFixed(2);
+        baslikEl.textContent = "💳 %30 Kapora (Kart ile Ödeme)";
+        metinEl.textContent = `Toplam tutarın %30'u (${kaporaTutar} ₺) kartınızdan tahsil edilir; kalan %70'i otelde ödenir.`;
+    } else {
+        baslikEl.textContent = "💳 Kredi / Banka Kartı";
+        metinEl.textContent = "Ödemenizi kredi veya banka kartınızla güvenle tamamlayabilirsiniz.";
     }
 }
 
-function kartNoFormatla(input) {
-    const rakamlar = input.value.replace(/\D/g, "").slice(0, 16);
-    input.value = rakamlar.replace(/(\d{4})(?=\d)/g, "$1 ");
+function openKvkkModal() {
+    document.getElementById("kvkkModal")?.classList.remove("hidden");
 }
 
-function kartSktFormatla(input) {
-    const rakamlar = input.value.replace(/\D/g, "").slice(0, 4);
-    input.value = rakamlar.length > 2 ? `${rakamlar.slice(0, 2)}/${rakamlar.slice(2)}` : rakamlar;
+function closeKvkkModal() {
+    document.getElementById("kvkkModal")?.classList.add("hidden");
 }
 
 function detayLogout() {
-    localStorage.removeItem("jwt_token");
-    localStorage.removeItem("jwt_user");
-    localStorage.removeItem("jwt_role");
-    localStorage.removeItem("jwt_misafir_id");
-    localStorage.removeItem("jwt_personel_id");
+    localStorage.removeItem("guest_jwt_token");
+    localStorage.removeItem("guest_jwt_user");
+    localStorage.removeItem("guest_jwt_role");
+    localStorage.removeItem("guest_misafir_id");
     window.location.href = "/";
 }
 
 function showToast(msg, isError = false) {
     const t = document.getElementById("toast");
-    if (!t) return alert(msg);
+    if (!t) { console.warn(msg); return; }
     t.textContent = msg;
     t.style.borderLeftColor = isError ? "#dc2626" : "#d4af37";
     t.classList.remove("hidden");
-    setTimeout(() => t.classList.add("hidden"), 4000);
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add("hidden"), 4000);
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        lightboxKapat();
+        closeKvkkModal();
+    }
+});
+
+function kuponInputDegisti() {
+    const val = (document.getElementById("kuponKoduInput")?.value || "").trim().toUpperCase();
+    if (!val || val !== uygulananKuponKodu) {
+        uygulananKuponKodu = "";
+        aktifIndirimOrani = 0;
+        tutarHesapla();
+    }
 }
 
 async function odaDetayYukle(id) {
@@ -151,8 +186,22 @@ async function odaDetayYukle(id) {
         }
 
         const durumBadge = document.getElementById("odaDurumRozet");
-        durumBadge.textContent = odaData.durum === "bos" ? "Müsait" : odaData.durum;
-        durumBadge.className = "status-pill " + (odaData.durum === "bos" ? "status-bos" : "status-dolu");
+        const dKod = String(odaData.durum || "bos").toLowerCase();
+        const dEtiket = { bos: "Boş / Müsait", dolu: "Dolu", temizlikte: "Temizlikte", bakimda: "Bakımda" };
+        const dSinif = ["bos", "dolu", "temizlikte", "bakimda"].includes(dKod) ? `status-${dKod}` : "status-bos";
+        durumBadge.textContent = dEtiket[dKod] || odaData.durum;
+        durumBadge.className = "status-pill " + dSinif;
+
+        const rezBtn = document.getElementById("detayRezBtn");
+        if (rezBtn) {
+            if (dKod === "bakimda") {
+                rezBtn.disabled = true;
+                rezBtn.textContent = "Oda Bakımda — Rezerve Edilemez";
+            } else {
+                rezBtn.disabled = false;
+                rezBtn.textContent = "Rezervasyon Yap";
+            }
+        }
 
         document.getElementById("odaOzellikKutusu").innerHTML = `
             <div class="spec-box"><span>Alan</span><strong>${escapeHtml(odaData.metrekare)} m²</strong></div>
@@ -173,6 +222,16 @@ async function odaDetayYukle(id) {
         yorumlarRender();
         tutarHesapla();
     } catch (err) {
+        const baslik = document.getElementById("odaBaslik");
+        const alt = document.getElementById("odaAltBaslik");
+        if (baslik) baslik.textContent = "Oda Bilgileri Yüklenemedi";
+        if (alt) {
+            alt.innerHTML = `<span style="color:#dc2626;">${escapeHtml(err.message || "Bir hata oluştu.")}</span>
+                <div style="display:flex;gap:0.6rem;margin-top:0.75rem;flex-wrap:wrap;">
+                    <button type="button" class="btn-outline-dark" onclick="window.location.href='/#odalar'">← Tüm Odalara Dön</button>
+                    <button type="button" class="btn-primary" onclick="odaDetayYukle(${Number(id)})">Tekrar Dene</button>
+                </div>`;
+        }
         showToast(err.message, true);
     }
 }
@@ -318,9 +377,9 @@ async function ekHizmetleriYukle() {
             return;
         }
         box.innerHTML = ekHizmetListesi.map(h => `
-            <label style="display:flex;align-items:center;justify-content:space-between;font-weight:400;cursor:pointer;">
-                <span><input type="checkbox" class="ek-hizmet-cb" value="${Number(h.id)}" data-fiyat="${Number(h.fiyat)}" onchange="tutarHesapla()" style="width:auto;margin-right:6px;"> ${escapeHtml(h.ad)}</span>
-                <strong>+${escapeHtml(h.fiyat)} ₺</strong>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+                <input type="checkbox" class="ek-hizmet-cb" value="${Number(h.id)}" data-fiyat="${Number(h.fiyat)}" onchange="tutarHesapla()" style="width:auto;">
+                <span>${escapeHtml(h.ad)}</span>
             </label>
         `).join("");
     } catch (e) {
@@ -429,26 +488,30 @@ async function detaydanRezerveEt(e) {
         return;
     }
 
-    const odemeYontemi = document.getElementById("odemeYontemiSec")?.value || "kredi_karti";
-    if (odemeYontemi === "kredi_karti" || odemeYontemi === "kapora") {
-        const kartSahibi = document.getElementById("kartSahibi")?.value?.trim() || "";
-        const kartNo = (document.getElementById("kartNo")?.value || "").replace(/\s+/g, "");
-        const kartSkt = document.getElementById("kartSkt")?.value?.trim() || "";
-        const kartCvv = document.getElementById("kartCvv")?.value?.trim() || "";
+    if (!document.getElementById("detayKvkkOnay")?.checked) {
+        showToast("Lütfen KVKK Aydınlatma Metni ve iptal koşullarını onaylayın.", true);
+        return;
+    }
 
+    const odemeYontemi = document.getElementById("odemeYontemiSec")?.value || "kapida_odeme";
+    if (odemeYontemi === "kredi_karti" || odemeYontemi === "kapora_30") {
+        const kartSahibi = (document.getElementById("kartSahibi")?.value || "").trim();
+        const kartNo = (document.getElementById("kartNo")?.value || "").replace(/\D/g, "");
+        const kartSkt = (document.getElementById("kartSkt")?.value || "").trim();
+        const kartCvv = (document.getElementById("kartCvv")?.value || "").replace(/\D/g, "");
         if (kartSahibi.length < 3) {
             showToast("Lütfen kart üzerindeki ad soyadı girin.", true);
             return;
         }
-        if (!/^\d{16}$/.test(kartNo)) {
+        if (kartNo.length !== 16) {
             showToast("Lütfen 16 haneli geçerli bir kart numarası girin.", true);
             return;
         }
         if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(kartSkt)) {
-            showToast("Lütfen son kullanma tarihini AA/YY formatında girin (örn: 12/28).", true);
+            showToast("Lütfen son kullanma tarihini AA/YY formatında girin.", true);
             return;
         }
-        if (!/^\d{3,4}$/.test(kartCvv)) {
+        if (kartCvv.length < 3 || kartCvv.length > 4) {
             showToast("Lütfen 3 veya 4 haneli CVV kodunu girin.", true);
             return;
         }
@@ -470,6 +533,13 @@ async function detaydanRezerveEt(e) {
         adres
     };
 
+    const rezBtn = document.getElementById("detayRezBtn");
+    const prevBtnText = rezBtn ? rezBtn.textContent : "Rezervasyon Yap";
+    if (rezBtn) {
+        rezBtn.disabled = true;
+        rezBtn.textContent = "İşleniyor...";
+    }
+
     try {
         const res = await fetch("/api/rezervasyonlar/detayli", {
             method: "POST",
@@ -479,15 +549,12 @@ async function detaydanRezerveEt(e) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Rezervasyon oluşturulamadı.");
 
-        const toplamTutar = Number(data.toplamTutar || sonHesaplananToplam || 0);
-        const tahsilTutar = (odemeYontemi === "kapora") ? Number((toplamTutar * 0.30).toFixed(2)) : toplamTutar;
-
+        // Tutar sunucu tarafında rezervasyon kaydından hesaplanır
         const odemeRes = await fetch("/api/odemeler/fatura", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify({
                 rezervasyonId: data.id,
-                tutar: tahsilTutar,
                 yontem: odemeYontemi
             })
         });
@@ -496,11 +563,13 @@ async function detaydanRezerveEt(e) {
         if (!odemeRes.ok) {
             showToast(`Rezervasyon #${data.id} oluşturuldu fakat ödeme kaydı alınamadı: ${fatura.message || ''}`, true);
         } else if (odemeYontemi === "kapida_odeme") {
-            showToast(`Rezervasyonunuz (#${data.id}) başarıyla oluşturuldu! Ödemenizi otele giriş (check-in) sırasında yapabilirsiniz.`);
-        } else if (odemeYontemi === "kapora") {
-            showToast(`Rezervasyonunuz (#${data.id}) onaylandı ve %30 kapora (${tahsilTutar.toFixed(2)} ₺) tahsil edildi! Kalan tutar otelde ödenecektir. Fatura No: ${fatura.faturaNo}`);
+            showToast(`Rezervasyonunuz (#${data.id}) oluşturuldu! Ödemenizi otele giriş (check-in) sırasında yapabilirsiniz. Fatura No: ${fatura.faturaNo}`);
+        } else if (odemeYontemi === "havale") {
+            showToast(`Rezervasyonunuz (#${data.id}) oluşturuldu! Havale/EFT ödemesi bekleniyor. Fatura No: ${fatura.faturaNo}`);
+        } else if (odemeYontemi === "kapora_30") {
+            showToast(`Rezervasyonunuz (#${data.id}) onaylandı ve %30 kapora ödemesi (${Number(fatura.tutar || 0).toFixed(2)} ₺) alındı! Kalan tutar otelde ödenecektir. Fatura No: ${fatura.faturaNo}`);
         } else {
-            showToast(`Rezervasyonunuz (#${data.id}) ve online kart ödemeniz başarıyla tamamlandı! Fatura No: ${fatura.faturaNo}`);
+            showToast(`Rezervasyonunuz (#${data.id}) ve ödemeniz (${Number(fatura.tutar || 0).toFixed(2)} ₺) tamamlandı! Fatura No: ${fatura.faturaNo}`);
         }
 
         ["kartSahibi", "kartNo", "kartSkt", "kartCvv"].forEach(id => {
@@ -510,5 +579,10 @@ async function detaydanRezerveEt(e) {
         odaDetayYukle(odaData.id);
     } catch (err) {
         showToast(err.message, true);
+    } finally {
+        if (rezBtn && (!odaData || String(odaData.durum || "").toLowerCase() !== "bakimda")) {
+            rezBtn.disabled = false;
+            rezBtn.textContent = prevBtnText;
+        }
     }
 }

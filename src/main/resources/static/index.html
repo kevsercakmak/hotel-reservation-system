@@ -9,15 +9,16 @@
 
 
 <body>
-    <div id="toast" class="toast hidden"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <div id="guestSidebarBackdrop" class="sidebar-backdrop hidden" onclick="toggleGuestSidebar(false)"></div>
 
     <div class="guest-layout">
         <!-- SOL MENÜ (MİSAFİR SIDEBAR) -->
-        <aside class="guest-sidebar">
+        <aside class="guest-sidebar" id="guestSidebar">
             <div class="gsb-brand" onclick="switchMode('guest')">
                 <span class="brand-icon">◆</span>
                 <div>
-                    <h1>GRAND AURELIA</h1>
+                    <div style="color:#d4af37;font-size:1.05rem;font-weight:700;letter-spacing:0.8px;">GRAND AURELIA</div>
                     <small>Luxury Resort &amp; Hotel</small>
                 </div>
             </div>
@@ -34,6 +35,10 @@
 
         <!-- SAĞ ANA ALAN -->
         <div class="guest-main">
+            <div class="mobile-topbar">
+                <span class="mobile-brand">◆ GRAND AURELIA</span>
+                <button type="button" class="mobile-menu-btn" onclick="toggleGuestSidebar()" aria-label="Menüyü aç/kapat">☰ Menü</button>
+            </div>
 
     <!-- ========================================================= -->
     <!-- 1. KULLANICI (MİSAFİR) DÜNYASI                            -->
@@ -184,9 +189,11 @@
                             <p class="subtitle">Aktif ve geçmiş konaklama kayıtlarınızı görüntüleyin veya iptal edin.</p>
                         </div>
                         <div class="inline-form">
-                            <label style="font-size:0.85rem;color:#64748b;">Misafir ID:</label>
-                            <input type="number" id="guestMisafirId" value="1" min="1" style="width:90px;">
-                            <button class="btn-primary" onclick="misafirRezervasyonlariGetir()">Listele</button>
+                            <div id="misafirIdKontrolWrap" class="inline-form hidden">
+                                <label for="guestMisafirId" style="font-size:0.85rem;color:#475569;">Misafir ID:</label>
+                                <input type="number" id="guestMisafirId" value="1" min="1" style="width:90px;">
+                            </div>
+                            <button type="button" class="btn-primary" onclick="misafirRezervasyonlariGetir()">Yenile</button>
                         </div>
                     </div>
                     <div class="table-wrap">
@@ -199,12 +206,13 @@
                                     <th>Giriş Tarihi</th>
                                     <th>Çıkış Tarihi</th>
                                     <th>Kişi</th>
+                                    <th>Tutar</th>
                                     <th>Durum</th>
                                     <th>İşlem</th>
                                 </tr>
                             </thead>
                             <tbody id="rezTableBody">
-                                <tr><td colspan="8" class="muted">Rezervasyonlarınızı görmek için Listele'ye tıklayın.</td></tr>
+                                <tr><td colspan="9" class="muted">Rezervasyonlarınızı görmek için giriş yapın.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -218,7 +226,7 @@
                         <h3>Otelimizi Değerlendirin</h3>
                         <p class="subtitle" style="margin-bottom:1rem;">Konaklama deneyiminizi puanlayın, görüşlerinizi diğer misafirlerle paylaşın.</p>
                         <form onsubmit="degerlendirmeGonder(event)" class="stack-form">
-                            <label>Puanınız</label>
+                            <label for="yorumPuan">Puanınız</label>
                             <select id="yorumPuan">
                                 <option value="5">★★★★★ (5 - Mükemmel)</option>
                                 <option value="4">★★★★☆ (4 - Çok İyi)</option>
@@ -226,10 +234,10 @@
                                 <option value="2">★★☆☆☆ (2 - Geliştirilmeli)</option>
                                 <option value="1">★☆☆☆☆ (1 - Kötü)</option>
                             </select>
-                            <label>Konakladığınız Oda No</label>
+                            <label for="yorumOdaNo">Konakladığınız Oda No</label>
                             <input type="text" id="yorumOdaNo" placeholder="Örn: 101" required>
-                            <label>Yorumunuz</label>
-                            <textarea id="yorumMetin" rows="4" placeholder="Oda temizliği, hizmet kalitesi ve atmosfer hakkındaki düşünceleriniz..." required></textarea>
+                            <label for="yorumMetin">Yorumunuz</label>
+                            <textarea id="yorumMetin" rows="4" maxlength="1000" placeholder="Oda temizliği, hizmet kalitesi ve atmosfer hakkındaki düşünceleriniz..." required></textarea>
                             <button type="submit" class="btn-gold">Değerlendirmeyi Yayınla</button>
                         </form>
                     </div>
@@ -243,166 +251,42 @@
                     </div>
                 </div>
             </section>
-        </main>
-    </div>
 
-    <!-- ========================================================= -->
-    <!-- 2. YÖNETİCİ OPERASYON DÜNYASI                           -->
-    <!-- ========================================================= -->
-    <div id="adminWorkspace" class="hidden">
-        <div class="admin-header-bar">
-            <div class="container" style="margin:0 auto;display:flex;justify-content:space-between;align-items:center;">
-                <div>
-                    <h2 style="color:#d4af37;font-size:1.3rem;">Yönetici Kontrol Merkezi</h2>
-                    <p style="color:#94a3b8;font-size:0.85rem;">Otel odaları, personel kadrosu, temizlik operasyonları ve finansal raporlar</p>
-                </div>
-                <button class="btn-outline" onclick="switchMode('guest')">Misafir Vitrinini Gör ↗</button>
-            </div>
-        </div>
-
-        <main class="container">
-            <!-- KPI ÖZET KARTLARI -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <span>Aylık Toplam Gelir</span>
-                    <strong id="statToplamGelir">-</strong>
-                </div>
-                <div class="stat-card">
-                    <span>Aylık Rezervasyon</span>
-                    <strong id="statToplamRez">-</strong>
-                </div>
-                <div class="stat-card">
-                    <span>Otel Doluluk Oranı</span>
-                    <strong id="statDoluluk">-</strong>
-                </div>
-                <div class="stat-card">
-                    <span>Toplam Oda Sayısı</span>
-                    <strong id="statOdaSayisi">-</strong>
-                </div>
-            </div>
-
-            <!-- YÖNETİCİ ALT SEKMELER -->
-            <div class="admin-tabs">
-                <button class="admin-tab-btn active" onclick="showAdminSub('rapor-operasyon', this)">Raporlar & Temizlik Takibi</button>
-                <button class="admin-tab-btn" onclick="showAdminSub('oda-yonetimi', this)">Oda Yönetimi</button>
-                <button class="admin-tab-btn" onclick="showAdminSub('personel-yonetimi', this)">Personel Yönetimi</button>
-            </div>
-
-            <!-- ALT SEKME 1: RAPORLAR & TEMİZLİK -->
-            <div id="admin-sub-rapor-operasyon" class="admin-sub active">
+            <!-- SEKME D: PROFİLİM & KVKK -->
+            <section id="guest-tab-profil" class="sub-view">
                 <div class="two-col">
                     <div class="card">
-                        <h3>Aylık Finansal & Doluluk Analizi</h3>
-                        <p class="subtitle">PostgreSQL <code>sp_aylik_rapor</code> prosedürü ile canlı hesaplanır.</p>
-                        <div class="inline-form" style="margin-top:1rem;">
-                            <input type="number" id="raporYil" value="2026" min="2020" max="2030" style="width:100px;">
-                            <input type="number" id="raporAy" value="12" min="1" max="12" style="width:80px;">
-                            <button class="btn-primary" onclick="aylikRaporGetir()">Raporu Hesapla</button>
-                        </div>
-                        <hr>
-                        <h4>Bugünkü Giriş / Çıkış Hareketleri (<code>vw_bugun_giris_cikis</code>)</h4>
-                        <div class="table-wrap" style="margin-top:0.5rem;">
-                            <table>
-                                <thead>
-                                    <tr><th>Rez</th><th>Misafir</th><th>Oda</th><th>Durum</th></tr>
-                                </thead>
-                                <tbody id="gunlukHareketBody">
-                                    <tr><td colspan="4" class="muted">Yükleniyor...</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="section-header">
-                            <h3>Oda Temizlik & Durum İzleme</h3>
-                            <button class="btn-outline" onclick="temizlikRaporuGetir()">Yenile</button>
-                        </div>
-                        <div class="table-wrap max-h">
-                            <table>
-                                <thead>
-                                    <tr><th>Oda No</th><th>Kat</th><th>Oda Tipi</th><th>Durum</th></tr>
-                                </thead>
-                                <tbody id="temizlikTableBody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ALT SEKME 2: ODA YÖNETİMİ -->
-            <div id="admin-sub-oda-yonetimi" class="admin-sub">
-                <div class="two-col">
-                    <div class="card">
-                        <h3>Yeni Oda Tanımla</h3>
-                        <form onsubmit="yeniOdaEkle(event)" class="stack-form">
-                            <label>Oda Numarası</label>
-                            <input type="text" id="yeniOdaNo" placeholder="Örn: 501" required>
-                            <label>Kat Numarası</label>
-                            <input type="number" id="yeniOdaKat" placeholder="Örn: 5" required>
-                            <label>Oda Tipi</label>
-                            <select id="yeniOdaTipi">
-                                <option value="1">1 - Standart Oda</option>
-                                <option value="2">2 - Deluxe Oda</option>
-                                <option value="3">3 - Suit Oda</option>
-                            </select>
-                            <button type="submit" class="btn-gold">Odayı Sisteme Ekle</button>
+                        <h3>Profil Bilgilerim</h3>
+                        <p class="subtitle" style="margin-bottom:1rem;">Kişisel bilgilerinizin bir kısmı güvenliğiniz için maskelenerek gösterilir.</p>
+                        <div id="profilOzetKutu" class="summary-box" style="margin-bottom:1rem;">Yükleniyor...</div>
+                        <form onsubmit="profilGuncelle(event)" class="stack-form">
+                            <label for="profTelefon">Telefon Numarası</label>
+                            <input type="tel" id="profTelefon" placeholder="0555 123 45 67" required>
+                            <label for="profEposta">E-posta Adresi</label>
+                            <input type="email" id="profEposta" placeholder="ornek@mail.com" required>
+                            <label for="profAdres">Adres</label>
+                            <textarea id="profAdres" rows="2" placeholder="Açık adresiniz"></textarea>
+                            <button type="submit" class="btn-gold">İletişim Bilgilerini Güncelle</button>
                         </form>
                     </div>
 
                     <div class="card">
-                        <h3>Mevcut Otel Odaları</h3>
-                        <div class="table-wrap max-h">
-                            <table>
-                                <thead>
-                                    <tr><th>ID</th><th>Oda No</th><th>Kat</th><th>Tip</th><th>Durum</th><th>İşlem</th></tr>
-                                </thead>
-                                <tbody id="adminOdalarBody"></tbody>
-                            </table>
+                        <h3>KVKK Haklarım &amp; Gizlilik</h3>
+                        <p class="subtitle" style="margin-bottom:1rem;">
+                            6698 sayılı Kişisel Verilerin Korunması Kanunu (Madde 11) kapsamında kişisel verilerinize erişebilir, kopyasını indirebilir veya hesabınızı anonimleştirebilirsiniz.
+                        </p>
+                        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="openKvkkModal()">📄 KVKK Aydınlatma Metnini Oku</button>
+                            <button type="button" class="btn-primary" onclick="kvkkVeriIndir()">⬇ Kişisel Verilerimi İndir (JSON)</button>
+                            <hr>
+                            <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:0.85rem;font-size:0.84rem;color:#991b1b;">
+                                <strong>Hesabımı Anonimleştir:</strong> Kimlik, telefon, e-posta ve adres bilgileriniz geri döndürülemez biçimde anonimleştirilir ve oturumunuz kapatılır. Mali kayıtlar yasal saklama yükümlülüğü nedeniyle anonim olarak tutulur. Aktif veya bekleyen rezervasyonunuz varsa işlem engellenir.
+                            </div>
+                            <button type="button" class="btn-danger" onclick="kvkkAnonimlestir()">🛡 Hesabımı Anonimleştir</button>
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- ALT SEKME 3: PERSONEL YÖNETİMİ -->
-            <div id="admin-sub-personel-yonetimi" class="admin-sub">
-                <div class="two-col">
-                    <div class="card">
-                        <h3>Yeni Personel Kaydı</h3>
-                        <form onsubmit="yeniPersonelEkle(event)" class="stack-form">
-                            <label>Ad</label>
-                            <input type="text" id="persAd" placeholder="Örn: Mehmet" required>
-                            <label>Soyad</label>
-                            <input type="text" id="persSoyad" placeholder="Örn: Demir" required>
-                            <label>Görev / Departman</label>
-                            <select id="persGorev">
-                                <option value="resepsiyon">Resepsiyon</option>
-                                <option value="kat_gorevlisi">Kat Görevlisi</option>
-                                <option value="teknik">Teknik Servis</option>
-                                <option value="yonetici">Yönetici</option>
-                            </select>
-                            <label>Telefon</label>
-                            <input type="text" id="persTel" placeholder="0555 000 00 00">
-                            <button type="submit" class="btn-gold">Personeli Kaydet</button>
-                        </form>
-                    </div>
-
-                    <div class="card">
-                        <div class="section-header">
-                            <h3>Aktif Personel Listesi</h3>
-                            <button class="btn-outline" onclick="personelleriGetir()">Yenile</button>
-                        </div>
-                        <div class="table-wrap max-h">
-                            <table>
-                                <thead>
-                                    <tr><th>ID</th><th>Ad Soyad</th><th>Görev</th><th>Telefon</th><th>İşlem</th></tr>
-                                </thead>
-                                <tbody id="personelTableBody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            </section>
         </main>
     </div>
     </div> <!-- /guest-main -->
@@ -411,35 +295,67 @@
     <!-- ========================================================= -->
     <!-- GİRİŞ YAP & KAYIT OL                               -->
     <!-- ========================================================= -->
-    <div id="authModal" class="modal hidden">
-        <div class="modal-box">
+    <div id="authModal" class="modal hidden" onclick="if(event.target === this) closeAuthModal()" role="dialog" aria-modal="true" aria-label="Giriş ve Kayıt">
+        <div class="modal-box" style="max-width:460px;max-height:92vh;overflow-y:auto;">
             <div class="modal-header">
                 <div class="modal-tabs">
                     <button id="tabBtnLogin" class="m-tab active" onclick="switchAuthForm('login')">Giriş Yap</button>
                     <button id="tabBtnRegister" class="m-tab" onclick="switchAuthForm('register')">Kayıt Ol</button>
                 </div>
-                <button class="close-btn" onclick="closeAuthModal()">✕</button>
+                <button class="close-btn" onclick="closeAuthModal()" aria-label="Kapat">✕</button>
             </div>
 
             <!-- GİRİŞ FORMU -->
-            <form id="loginForm" onsubmit="loginYap(event)" class="stack-form">
+            <form id="loginForm" onsubmit="loginYap(event)" class="stack-form" autocomplete="off">
                 <label>Kullanıcı Adı</label>
                 <input type="text" id="loginUser" placeholder="Kullanıcı adınız" required>
                 <label>Şifre</label>
                 <input type="password" id="loginPass" placeholder="••••••••" required>
                 <button type="submit" class="btn-gold">Giriş Yap</button>
                 <p style="font-size:0.78rem;color:#64748b;text-align:center;">
-                    Yönetici hesabı ile girerseniz doğrudan Yönetici Paneli açılır.
+                    Bu giriş yalnızca misafir hesapları içindir.
                 </p>
             </form>
 
             <!-- KAYIT OL FORMU -->
-            <form id="registerForm" onsubmit="registerYap(event)" class="stack-form hidden">
-                <label>Kullanıcı Adı</label>
+            <form id="registerForm" onsubmit="registerYap(event)" class="stack-form hidden" autocomplete="off">
+                <div class="form-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                    <div>
+                        <label>Ad *</label>
+                        <input type="text" id="regAd" placeholder="Örn: Kevser" required>
+                    </div>
+                    <div>
+                        <label>Soyad *</label>
+                        <input type="text" id="regSoyad" placeholder="Örn: Çakmak" required>
+                    </div>
+                </div>
+                <label>TC Kimlik No (11 Hane) *</label>
+                <input type="text" id="regKimlikNo" placeholder="11 haneli TC Kimlik No" maxlength="11" pattern="[0-9]{11}" required>
+                <div class="form-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                    <div>
+                        <label>Telefon Numarası *</label>
+                        <input type="tel" id="regTelefon" placeholder="0555 123 45 67" required>
+                    </div>
+                    <div>
+                        <label>Doğum Tarihi *</label>
+                        <input type="date" id="regDogumTarihi" required>
+                    </div>
+                </div>
+                <label>E-posta Adresi *</label>
+                <input type="email" id="regEposta" placeholder="ornek@gmail.com" required>
+                <label>Adres</label>
+                <input type="text" id="regAdres" placeholder="Şehir / açık adres">
+                <hr style="margin:0.4rem 0;">
+                <label>Kullanıcı Adı *</label>
                 <input type="text" id="regUser" placeholder="Örn: kevser_misafir" required>
-                <label>Şifre</label>
-                <input type="password" id="regPass" placeholder="En az 4 karakter" required>
+                <label>Şifre *</label>
+                <input type="password" id="regPass" placeholder="En az 4 karakter" minlength="4" maxlength="72" autocomplete="new-password" required>
                 <input type="hidden" id="regRol" value="misafir">
+
+                <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.82rem;color:#334155;cursor:pointer;line-height:1.4;">
+                    <input type="checkbox" id="regKvkkOnay" required style="width:auto;margin-top:2px;">
+                    <span><a href="javascript:void(0)" onclick="openKvkkModal()" style="color:#0b132b;font-weight:700;text-decoration:underline;">KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin konaklama ve rezervasyon süreçleri kapsamında işlenmesini kabul ediyorum. *</span>
+                </label>
 
                 <button type="submit" class="btn-gold">Hesap Oluştur ve Giriş Yap</button>
             </form>
@@ -449,17 +365,17 @@
     <!-- ========================================================= -->
     <!-- REZERVASYON ONAY                                   -->
     <!-- ========================================================= -->
-    <div id="rezModal" class="modal hidden">
+    <div id="rezModal" class="modal hidden" onclick="if(event.target === this) closeRezModal()" role="dialog" aria-modal="true" aria-labelledby="rezModalBaslik">
         <div class="modal-box" style="max-width:480px;max-height:90vh;overflow-y:auto;">
             <div class="modal-header">
                 <h3 id="rezModalBaslik">Rezervasyon Oluştur</h3>
-                <button class="close-btn" onclick="closeRezModal()">✕</button>
+                <button class="close-btn" onclick="closeRezModal()" aria-label="Kapat">✕</button>
             </div>
             <form onsubmit="rezervasyonOnayla(event)" class="stack-form">
                 <input type="hidden" id="seciliOdaId">
                 <input type="hidden" id="seciliOdaFiyat">
                 <div id="rezOzetKutu" class="summary-box"></div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                <div class="form-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
                     <div>
                         <label>Giriş Tarihi</label>
                         <input type="date" id="modalGirisTarihi" onchange="rezModalOzetGuncelle()" required>
@@ -479,28 +395,67 @@
                 <input type="email" id="modalEposta" placeholder="Örn: ad.soyad@mail.com" autocomplete="off" required>
                 <label>Adres</label>
                 <textarea id="modalAdres" rows="2" placeholder="Açık adresinizi girin..." required></textarea>
-                <label>Ekstra Hizmetler (Opsiyonel)</label>
+                <label>Ekstra Hizmetler</label>
                 <div id="modalEkHizmetKutusu" style="display:flex;flex-direction:column;gap:6px;background:#f8fafc;padding:0.7rem;border-radius:8px;border:1px solid var(--border);font-size:0.84rem;"></div>
+                <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.8rem;color:#334155;cursor:pointer;line-height:1.4;">
+                    <input type="checkbox" id="rezKvkkOnay" required style="width:auto;margin-top:2px;">
+                    <span><a href="javascript:void(0)" onclick="openKvkkModal()" style="color:#0b132b;font-weight:700;text-decoration:underline;">KVKK Aydınlatma Metni</a> ve rezervasyon iptal koşullarını okudum, kabul ediyorum. *</span>
+                </label>
                 <button type="submit" class="btn-gold">Rezervasyonu Tamamla</button>
             </form>
         </div>
     </div>
 
+    <!-- KVKK AYDINLATMA METNİ MODALI -->
+    <div id="kvkkModal" class="modal hidden" onclick="if(event.target === this) closeKvkkModal()" role="dialog" aria-modal="true" aria-labelledby="kvkkModalTitle">
+        <div class="modal-box" style="max-width:600px;max-height:85vh;overflow-y:auto;">
+            <div class="modal-header">
+                <h3 id="kvkkModalTitle">6698 Sayılı KVKK Aydınlatma Metni (v1.0)</h3>
+                <button type="button" class="close-btn" onclick="closeKvkkModal()" aria-label="Kapat">✕</button>
+            </div>
+            <div style="font-size:0.88rem;line-height:1.65;color:#334155;display:flex;flex-direction:column;gap:0.75rem;">
+                <p><strong>Veri Sorumlusu:</strong> Grand Aurelia Hotel</p>
+                <p><strong>İşlenen Kişisel Veriler:</strong> Ad, soyad, T.C. Kimlik No, doğum tarihi, telefon numarası, e-posta adresi, adres, rezervasyon/konaklama geçmişi, ek hizmet ve fatura bilgileri.</p>
+                <p><strong>İşleme Amaçları:</strong> Rezervasyon oluşturma ve onay süreçlerinin yürütülmesi, check-in/check-out ve faturalandırma işlemleri, yasal kimlik bildirim yükümlülüklerinin yerine getirilmesi ve misafir iletişiminin sağlanması.</p>
+                <p><strong>Veri Güvenliği &amp; Saklama:</strong> Şifreleriniz tek yönlü BCrypt algoritmasıyla saklanır. Personel ekranlarında T.C. Kimlik No, telefon ve e-posta bilgileriniz maskelenerek gösterilir; açık görüntüleme işlemleri denetim kayıtlarına (audit log) işlenir. Kart numarası ve CVV gibi hassas ödeme verileri sistemimizde saklanmaz. Mali kayıtlar yasal saklama süresi boyunca muhafaza edilir.</p>
+                <p><strong>KVKK Madde 11 Kapsamındaki Haklarınız:</strong> Giriş yaptıktan sonra <em>Profilim &amp; KVKK</em> sekmesinden verilerinizi görüntüleyebilir, iletişim bilgilerinizi güncelleyebilir, JSON formatında indirebilir veya aktif rezervasyonunuz bulunmadığında hesabınızı anonimleştirebilirsiniz.</p>
+                <div style="display:flex;justify-content:flex-end;margin-top:0.5rem;">
+                    <button type="button" class="btn-gold" onclick="closeKvkkModal()">Anladım, Kapat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONAY MODALI (İPTAL / KVKK) -->
+    <div id="guestConfirmModal" class="modal hidden" onclick="if(event.target === this) guestConfirmKapat()" role="dialog" aria-modal="true" aria-labelledby="gcModalBaslik">
+        <div class="modal-box" style="max-width:430px;">
+            <div class="modal-header">
+                <h3 id="gcModalBaslik">Onay</h3>
+                <button type="button" class="close-btn" onclick="guestConfirmKapat()" aria-label="Kapat">✕</button>
+            </div>
+            <p id="gcModalMesaj" style="font-size:0.9rem;color:#334155;line-height:1.55;margin-bottom:1.25rem;"></p>
+            <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+                <button type="button" class="btn-outline-dark" onclick="guestConfirmKapat()">Vazgeç</button>
+                <button type="button" class="btn-danger" onclick="guestConfirmCalistir()">Onayla</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/js/app.js"></script>
     <!-- GRAND AURELIA DENEYİM DETAY MODALI -->
-<div id="deneyimModal" class="modal hidden" onclick="if(event.target === this) deneyimDetayKapat()">
+<div id="deneyimModal" class="modal hidden" onclick="if(event.target === this) deneyimDetayKapat()" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
     <div class="modal-box" style="max-width:560px; padding:0; overflow:hidden; border-radius:14px;">
         <img id="dmImg" src="" alt="" style="width:100%; height:240px; object-fit:cover; display:block;">
         <div style="padding:1.5rem;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
                 <h3 id="dmTitle" style="color:var(--navy); font-family:Georgia, serif; font-size:1.4rem;"></h3>
-                <button type="button" class="close-btn" onclick="deneyimDetayKapat()">&#10005;</button>
+                <button type="button" class="close-btn" onclick="deneyimDetayKapat()" aria-label="Kapat">&#10005;</button>
             </div>
             <p id="dmDesc" style="color:#475569; font-size:0.92rem; line-height:1.6; margin-bottom:1rem;"></p>
             <div id="dmInfo" class="summary-box" style="margin-bottom:1.2rem;"></div>
             <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
-                <button type="button" class="btn-outline" onclick="deneyimDetayKapat()">Kapat</button>
-                <button type="button" class="btn-gold" onclick="deneyimDetayKapat(); showGuestTab('odalar', document.querySelector('#navMenu .nav-btn:nth-child(2)'))">Odaları İncele</button>
+                <button type="button" class="btn-outline-dark" onclick="deneyimDetayKapat()">Kapat</button>
+                <button type="button" class="btn-gold" onclick="deneyimDetayKapat(); showGuestTab('odalar', document.querySelector('#navMenu .nav-btn[data-tab=&quot;odalar&quot;]'))">Odaları İncele</button>
             </div>
         </div>
     </div>

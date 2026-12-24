@@ -8,6 +8,11 @@
     <style>
         .detail-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.75rem; margin-top: 1.5rem; }
         @media (max-width: 920px) { .detail-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 600px) {
+            .main-photo-box { height: 240px; }
+            .lb-controls { flex-wrap: wrap; justify-content: center; }
+            .card[style*="sticky"] { position: static !important; }
+        }
 
         .cat-tabs { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
         .cat-btn {
@@ -87,12 +92,12 @@
             </div>
         </div>
         <div class="nav-center">
-            <button class="nav-btn" onclick="window.location.href='/'">← Tüm Odalara Dön</button>
+            <button type="button" class="btn-outline" onclick="window.location.href='/#odalar'">← Tüm Odalara Dön</button>
         </div>
         <div class="auth-status" id="authStatus"></div>
     </header>
 
-    <div id="toast" class="toast hidden"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <main class="container">
         <div class="section-header">
@@ -153,8 +158,8 @@
                     <div class="cal-header">
                         <strong id="takvimAyBaslik" style="font-size:0.92rem;">Müsaitlik Takvimi</strong>
                         <div>
-                            <button class="cat-btn" onclick="ayDegistir(-1)">‹</button>
-                            <button class="cat-btn" onclick="ayDegistir(1)">›</button>
+                            <button type="button" class="cat-btn" onclick="ayDegistir(-1)" aria-label="Önceki ay">‹</button>
+                            <button type="button" class="cat-btn" onclick="ayDegistir(1)" aria-label="Sonraki ay">›</button>
                         </div>
                     </div>
                     <div class="cal-grid" id="musaitlikTakvimi"></div>
@@ -179,43 +184,54 @@
                         <label>Adres</label>
                         <textarea id="detayAdres" rows="2" placeholder="Açık adresinizi girin..." required></textarea>
 
-                        <label>Ekstra Hizmetler (Opsiyonel)</label>
+                        <label>Ekstra Hizmetler</label>
                         <div id="ekHizmetSecimKutusu" style="display:flex;flex-direction:column;gap:6px;background:#f8fafc;padding:0.75rem;border-radius:8px;border:1px solid var(--border);font-size:0.84rem;"></div>
 
                         <label>İndirim / Kampanya Kodu</label>
                         <div style="display:flex;gap:6px;">
-                            <input type="text" id="kuponKoduInput" placeholder="Örn: HOSGELDIN10">
+                            <input type="text" id="kuponKoduInput" placeholder="Örn: HOSGELDIN10" oninput="kuponInputDegisti()">
                             <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);white-space:nowrap;" onclick="kuponUygula()">Uygula</button>
                         </div>
 
-                        <label>Ödeme Yöntemi</label>
+                        <label for="odemeYontemiSec">Ödeme Yöntemi</label>
                         <select id="odemeYontemiSec" onchange="odemeYontemiDegisti()">
-                            <option value="kredi_karti">Online Kredi Kartı</option>
-                            <option value="kapora">%30 Kapora (Kalanı Otelde)</option>
                             <option value="kapida_odeme">Otelde / Kapıda Ödeme</option>
+                            <option value="havale">Banka Havalesi / EFT</option>
+                            <option value="kredi_karti">Kredi / Banka Kartı</option>
+                            <option value="kapora_30">%30 Kapora (Kredi / Banka Kartı)</option>
                         </select>
 
-                        <div id="kartBilgiKutusu" class="card-pay-box">
-                            <strong style="font-size:0.84rem;color:var(--navy);">💳 Kart Bilgileri</strong>
-                            <small id="kaporaNotu" class="hidden" style="color:#0369a1;"></small>
-                            <label>Kart Üzerindeki Ad Soyad</label>
-                            <input type="text" id="kartSahibi" placeholder="Örn: ZEHRA DEMİR" autocomplete="off">
-                            <label>Kart Numarası</label>
-                            <input type="text" id="kartNo" placeholder="0000 0000 0000 0000" maxlength="19" oninput="kartNoFormatla(this)" autocomplete="off">
+                        <div id="odemeBilgiKutusu" class="card-pay-box">
+                            <strong id="odemeBilgiBaslik" style="font-size:0.84rem;color:var(--navy);">🏨 Otelde / Kapıda Ödeme</strong>
+                            <p id="odemeBilgiMetni" style="font-size:0.82rem;color:#334155;margin:0;line-height:1.45;">
+                                Rezervasyonunuz onaylanır; ödemenizi otele giriş (check-in) sırasında nakit veya kart ile yapabilirsiniz.
+                            </p>
+                        </div>
+
+                        <div id="kartBilgiAlani" class="card-pay-box hidden">
+                            <label for="kartSahibi" style="font-size:0.8rem;color:#334155;margin:0;">Kart Üzerindeki Ad Soyad</label>
+                            <input type="text" id="kartSahibi" placeholder="Ad Soyad" autocomplete="off">
+                            <label for="kartNo" style="font-size:0.8rem;color:#334155;margin:0;">Kart Numarası</label>
+                            <input type="text" id="kartNo" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" autocomplete="off" oninput="kartNoFormatla(this)">
                             <div class="card-pay-row">
                                 <div>
-                                    <label>Son Kullanma (AA/YY)</label>
-                                    <input type="text" id="kartSkt" placeholder="12/28" maxlength="5" oninput="kartSktFormatla(this)" autocomplete="off">
+                                    <label for="kartSkt" style="font-size:0.8rem;color:#334155;margin:0 0 4px;display:block;">Son Kullanma Tarihi</label>
+                                    <input type="text" id="kartSkt" placeholder="AA/YY" maxlength="5" inputmode="numeric" autocomplete="off" oninput="kartSktFormatla(this)">
                                 </div>
                                 <div>
-                                    <label>CVV / CVC</label>
-                                    <input type="password" id="kartCvv" placeholder="•••" maxlength="4" autocomplete="off">
+                                    <label for="kartCvv" style="font-size:0.8rem;color:#334155;margin:0 0 4px;display:block;">CVV</label>
+                                    <input type="text" id="kartCvv" placeholder="123" maxlength="4" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
                                 </div>
                             </div>
                         </div>
 
+                        <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.8rem;color:#334155;cursor:pointer;line-height:1.4;">
+                            <input type="checkbox" id="detayKvkkOnay" required style="width:auto;margin-top:2px;">
+                            <span><a href="javascript:void(0)" onclick="openKvkkModal()" style="color:#0b132b;font-weight:700;text-decoration:underline;">KVKK Aydınlatma Metni</a> ve rezervasyon iptal koşullarını okudum, kabul ediyorum. *</span>
+                        </label>
+
                         <div class="summary-box" id="fiyatHesapKutusu">Tarih seçerek toplam tutarı görün.</div>
-                        <button type="submit" class="btn-gold" style="font-size:1rem;">Rezervasyon Yap</button>
+                        <button type="submit" id="detayRezBtn" class="btn-gold" style="font-size:1rem;">Rezervasyon Yap</button>
                     </form>
                 </div>
             </div>
@@ -230,6 +246,25 @@
             <span id="lbBilgi">1 / 1</span>
             <button class="btn-outline" onclick="lbGez(1)">Sonraki →</button>
             <button class="btn-danger" onclick="lightboxKapat()">Kapat ✕</button>
+        </div>
+    </div>
+
+    <!-- KVKK AYDINLATMA METNİ MODALI -->
+    <div id="kvkkModal" class="modal hidden" onclick="if(event.target === this) closeKvkkModal()" role="dialog" aria-modal="true" aria-labelledby="kvkkModalTitle">
+        <div class="modal-box" style="max-width:600px;max-height:85vh;overflow-y:auto;">
+            <div class="modal-header">
+                <h3 id="kvkkModalTitle">6698 Sayılı KVKK Aydınlatma Metni (v1.0)</h3>
+                <button type="button" class="close-btn" onclick="closeKvkkModal()" aria-label="Kapat">✕</button>
+            </div>
+            <div style="font-size:0.88rem;line-height:1.65;color:#334155;display:flex;flex-direction:column;gap:0.75rem;">
+                <p><strong>Veri Sorumlusu:</strong> Grand Aurelia Hotel</p>
+                <p><strong>İşlenen Kişisel Veriler:</strong> Ad, soyad, T.C. Kimlik No, doğum tarihi, telefon numarası, e-posta adresi, adres, rezervasyon/konaklama ve fatura bilgileri.</p>
+                <p><strong>Güvenlik &amp; Ödeme:</strong> Şifreleriniz BCrypt ile hashlenir. Personel ekranlarında T.C. ve iletişim verileriniz maskelenerek gösterilir. Kart bilgileriniz veritabanında saklanmaz.</p>
+                <p><strong>Haklarınız:</strong> 6698 sayılı KVKK Madde 11 kapsamında ana sayfadaki <em>Profilim &amp; KVKK</em> sekmesinden verilerinizi güncelleyebilir, indirebilir veya hesabınızı anonimleştirebilirsiniz.</p>
+                <div style="display:flex;justify-content:flex-end;margin-top:0.5rem;">
+                    <button type="button" class="btn-gold" onclick="closeKvkkModal()">Anladım, Kapat</button>
+                </div>
+            </div>
         </div>
     </div>
 

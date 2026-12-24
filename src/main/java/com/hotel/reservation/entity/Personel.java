@@ -30,10 +30,17 @@ public class Personel {
     @Column(name = "ise_giris_tarihi", nullable = false)
     private LocalDate iseGirisTarihi;
 
+    @Column(name = "aktif")
+    @Builder.Default
+    private Boolean aktif = Boolean.TRUE;
+
     @PrePersist
     protected void onCreate() {
         if (this.iseGirisTarihi == null) {
             this.iseGirisTarihi = LocalDate.now();
+        }
+        if (this.aktif == null) {
+            this.aktif = Boolean.TRUE;
         }
     }
 }

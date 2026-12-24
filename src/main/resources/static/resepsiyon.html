@@ -39,7 +39,7 @@
             font-size: 0.68rem;
             text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: #64748b;
+            color: #94a3b8;
             padding: 1rem 1.2rem 0.35rem;
             font-weight: 700;
         }
@@ -114,7 +114,7 @@
         .kpi-card.c-slate { border-top-color: #475569; }
         .kpi-card .k-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 600; }
         .kpi-card .k-val { font-size: 1.65rem; font-weight: 700; color: #0b132b; margin: 4px 0 2px; }
-        .kpi-card .k-sub { font-size: 0.75rem; color: #94a3b8; }
+        .kpi-card .k-sub { font-size: 0.75rem; color: #475569; }
 
         /* DOLULUK HALKASI */
         .ring-wrap { display: flex; align-items: center; gap: 12px; }
@@ -143,11 +143,16 @@
         table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
         th, td { padding: 0.65rem 0.6rem; text-align: left; border-bottom: 1px solid #f1f5f9; }
         th { color: #64748b; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; background: #f8fafc; }
-        .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
-        .b-bos { background: #dcfce7; color: #166534; }
-        .b-dolu { background: #fee2e2; color: #991b1b; }
-        .b-temizlikte { background: #fef9c3; color: #854d0e; }
-        .b-bakimda { background: #e2e8f0; color: #334155; }
+        .badge { padding: 3px 9px; border-radius: 12px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
+        .b-bos { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .b-dolu { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .b-temizlikte { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .b-bakimda { background: #291d18; color: #f5ebe0; border: 1px solid #4a352b; }
+        .date-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: #eef2f7; color: #1e293b; border: 1px solid #cbd5e1;
+            padding: 2px 7px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; white-space: nowrap;
+        }
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; align-items: end; }
         .fg label { display: block; font-size: 0.8rem; color: #475569; margin-bottom: 4px; font-weight: 500; }
         .fg input, .fg select {
@@ -158,11 +163,64 @@
         .strip-box { border-radius: 10px; padding: 1rem; text-align: center; }
         .strip-box strong { display: block; font-size: 1.5rem; }
         .strip-box span { font-size: 0.78rem; }
-        .muted { color: #94a3b8; text-align: center; padding: 1.2rem; }
+        .muted { color: #475569; text-align: center; padding: 1.2rem; }
+        .admin-banner {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;
+            background: linear-gradient(90deg, #0b132b, #1c2541); color: #f8fafc;
+            border-left: 4px solid #d4af37; border-radius: 10px;
+            padding: 0.85rem 1.15rem; margin-bottom: 1.15rem; font-size: 0.86rem;
+        }
+        .admin-banner strong { color: #facc15; }
+        .detail-modal-backdrop {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; padding: 1rem;
+        }
+        .detail-modal-backdrop.hidden { display: none; }
+        .detail-modal-box {
+            background: #fff; border-radius: 14px; width: 100%; max-width: 820px;
+            max-height: 88vh; overflow-y: auto; padding: 1.4rem 1.6rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+        }
+        .detail-modal-head {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1rem;
+        }
+        .detail-modal-head h3 { margin: 0; color: #0b132b; font-size: 1.15rem; }
+        .detail-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 0.75rem; margin-bottom: 1rem;
+        }
+        .detail-kv {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 0.8rem;
+        }
+        .detail-kv small { display: block; font-size: 0.72rem; color: #64748b; text-transform: uppercase; font-weight: 600; }
+        .detail-kv strong { display: block; font-size: 0.92rem; color: #0b132b; margin-top: 2px; }
+        .detail-section-title { font-size: 0.92rem; color: #0b132b; margin: 1rem 0 0.45rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.3rem; }
+        .qa-btn.brown { background: #3b2820; border-color: #3b2820; color: #f5ebe0; }
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed;
+                top: 0; left: 0; bottom: 0;
+                width: 260px; max-width: 82vw;
+                height: 100vh;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                z-index: 260;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .main { padding: 1rem; width: 100%; }
+            .two-col { grid-template-columns: 1fr; }
+            .status-strip { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+        }
     </style>
 </head>
 <body>
-    <div id="toast" class="toast hidden"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <div id="resSidebarBackdrop" class="sidebar-backdrop hidden" onclick="toggleResSidebar(false)"></div>
 
     <!-- YETKİ KAPISI -->
     <div id="resepsiyonLoginGate" class="container hidden" style="max-width:420px;margin-top:4rem;">
@@ -184,24 +242,27 @@
     <div id="resepsiyonPanelRoot" class="layout hidden">
         <!-- SOL MENÜ -->
         <aside class="sidebar">
-            <div class="sb-brand" onclick="window.location.href='/'">
+            <div class="sb-brand" onclick="window.open('/', '_blank')">
                 <h2>◆ GRAND AURELIA</h2>
-                <small>Ön Büro &amp; Resepsiyon</small>
+                <small id="sbSubtitle">Ön Büro &amp; Resepsiyon</small>
             </div>
 
             <div class="sb-section">Otel İşlemleri</div>
             <button class="sb-btn active" onclick="sekmeAc('dashboard', 'Ön Büro Paneli', this)">Genel Bakış</button>
-            <button class="sb-btn" onclick="sekmeAc('checkin', 'Check-in İşlemleri', this)">Check-in</button>
-            <button class="sb-btn" onclick="sekmeAc('checkout', 'Check-out & Ödeme', this)">Check-out &amp; Ödeme</button>
+            <button class="sb-btn" id="sbBtnCheckin" onclick="sekmeAc('checkin', 'Check-in İşlemleri', this)">Check-in</button>
+            <button class="sb-btn" id="sbBtnCheckout" onclick="sekmeAc('checkout', 'Check-out & Ödeme', this)">Check-out &amp; Ödeme</button>
             <button class="sb-btn" onclick="sekmeAc('odalar', 'Oda Yönetimi', this)">Oda Durumları</button>
 
             <div class="sb-section">Hizmet &amp; Misafir</div>
-            <button class="sb-btn" onclick="sekmeAc('hizmet', 'Ek Hizmet Ekleme', this)">Ek Hizmetler</button>
+            <button class="sb-btn" id="sbBtnHizmet" onclick="sekmeAc('hizmet', 'Ek Hizmet Ekleme', this)">Ek Hizmetler</button>
             <button class="sb-btn" onclick="sekmeAc('misafir', 'Misafir Yönetimi', this)">Misafirler</button>
             <button class="sb-btn" onclick="sekmeAc('rezervasyon', 'Rezervasyon İşlemleri', this)">Rezervasyonlar</button>
 
-            <div class="sb-section">Kasa &amp; Takip</div>
-            <button class="sb-btn" onclick="sekmeAc('vardiya', 'Vardiya & Kasa Takibi', this)">Vardiya &amp; Kasa</button>
+            <div class="sb-section" id="sbSecKasa">Kasa &amp; Takip</div>
+            <button class="sb-btn" id="sbBtnVardiya" onclick="sekmeAc('vardiya', 'Vardiya & Kasa Takibi', this)">Vardiya &amp; Kasa</button>
+
+            <div class="sb-section hidden" id="sbSecAdmin">Yönetici Geçişi</div>
+            <button class="sb-btn hidden" id="sbBtnAdminDon" onclick="window.location.href='/admin'">⚙ Yönetici Paneline Dön</button>
 
             <div class="sb-footer">
                 <div class="sb-user" id="sbUserName">Resepsiyon</div>
@@ -212,13 +273,26 @@
 
         <!-- ANA İÇERİK -->
         <main class="main">
+            <div class="mobile-topbar">
+                <button type="button" class="mobile-menu-btn" onclick="toggleResSidebar()" aria-label="Menüyü aç/kapat">☰ Menü</button>
+                <span class="mobile-brand">◆ GRAND AURELIA</span>
+            </div>
+            <div id="adminSupervisionBanner" class="admin-banner hidden">
+                <div>
+                    <strong>🛡️ Yönetici Gözetim &amp; Acil Müdahale Modu:</strong>
+                    Oda durumları, rezervasyon denetimi, onay/iptal, acil check-in/check-out ve misafir harcama denetimi aktiftir.
+                    Yaptığınız tüm acil işlemler <strong id="adminActorLabel">admin</strong> kimliğiyle denetim kayıtlarına işlenir.
+                </div>
+                <button class="qa-btn" style="background:#d4af37;border-color:#d4af37;color:#0b132b;" onclick="window.location.href='/admin'">← Yönetici Paneline Dön</button>
+            </div>
+
             <div class="topbar">
                 <h1 id="pageTitle">Ön Büro Paneli</h1>
                 <div class="quick-actions">
-                    <button class="qa-btn green" onclick="sekmeAcById('checkin')">+ Hızlı Check-in</button>
-                    <button class="qa-btn navy" onclick="yeniRezFormunaGit()">+ Yeni Rezervasyon</button>
+                    <button class="qa-btn green" id="btnTopCheckin" onclick="sekmeAcById('checkin')">+ Hızlı Check-in</button>
+                    <button class="qa-btn navy" id="btnTopYeniRez" onclick="yeniRezFormunaGit()">+ Yeni Rezervasyon</button>
                     <button class="qa-btn" onclick="sekmeAcById('odalar')">Oda Durumu</button>
-                    <button class="qa-btn" onclick="sekmeAcById('hizmet')">Ek Hizmet</button>
+                    <button class="qa-btn" id="btnTopEkHizmet" onclick="sekmeAcById('hizmet')">Ek Hizmet</button>
                 </div>
             </div>
 
@@ -312,7 +386,7 @@
                             <input type="number" id="inRezId" min="1" placeholder="Örn: 125">
                         </div>
                         <div class="fg">
-                            <button class="qa-btn green" style="width:100%; padding:0.6rem;" onclick="checkInYap()">Check-in Tamamla</button>
+                            <button class="qa-btn green" id="btnCheckInSubmit" style="width:100%; padding:0.6rem;" onclick="checkInYap()">Check-in Tamamla</button>
                         </div>
                     </div>
                 </div>
@@ -345,6 +419,29 @@
                         <div class="fg"><label>Hizmet Seçimi *</label><select id="hzHizmetId"></select></div>
                         <div class="fg"><label>Adet *</label><input type="number" id="hzAdet" value="1" min="1"></div>
                         <div class="fg"><button class="qa-btn navy" style="width:100%; padding:0.6rem;" onclick="ekHizmetKaydet()">Hizmeti Ekle</button></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h3>+ Yeni Ek Hizmet Seçeneği Tanımla</h3></div>
+                    <form onsubmit="yeniEkHizmetTanimla(event)" class="form-grid">
+                        <div class="fg"><label>Hizmet Adı *</label><input type="text" id="yeniHzAd" placeholder="Örn: Çocuk Bakıcısı / Havalimanı VIP" required></div>
+                        <div class="fg"><label>Birim Fiyat (₺) *</label><input type="number" id="yeniHzFiyat" min="1" step="0.01" placeholder="Örn: 450" required></div>
+                        <div class="fg"><label>Açıklama</label><input type="text" id="yeniHzAciklama" placeholder="Kısa hizmet açıklaması"></div>
+                        <div class="fg"><button type="submit" class="qa-btn green" style="width:100%; padding:0.6rem;">Yeni Hizmeti Kaydet</button></div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <h3>Mevcut Ek Hizmetler Listesi</h3>
+                        <button class="qa-btn" onclick="hizmetleriYukle()">Yenile</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead><tr><th>ID</th><th>Hizmet Adı</th><th>Açıklama</th><th>Birim Fiyat</th></tr></thead>
+                            <tbody id="tblEkHizmetlerBody"><tr><td colspan="4" class="muted">Yükleniyor...</td></tr></tbody>
+                        </table>
                     </div>
                 </div>
             </section>
@@ -387,9 +484,9 @@
                     <div style="overflow-x:auto;">
                         <table>
                             <thead>
-                                <tr><th>ID</th><th>Ad Soyad</th><th>Kimlik No</th><th>Telefon</th><th>E-posta</th><th>Rez.</th><th>Sadakat</th><th>Durum</th></tr>
+                                <tr><th>ID</th><th>Ad Soyad</th><th>Kimlik No</th><th>Telefon</th><th>E-posta</th><th>Rez.</th><th>Sadakat</th><th>Durum</th><th>İşlem</th></tr>
                             </thead>
-                            <tbody id="tblMisafirBody"><tr><td colspan="8" class="muted">Yükleniyor...</td></tr></tbody>
+                            <tbody id="tblMisafirBody"><tr><td colspan="9" class="muted">Yükleniyor...</td></tr></tbody>
                         </table>
                     </div>
                 </div>
@@ -427,7 +524,7 @@
                             <div class="fg"><label>Kişi Sayısı *</label><input type="number" id="resKisiSayisi" value="2" min="1" max="6" required></div>
                         </div>
                         <div style="margin-bottom:0.9rem;">
-                            <label style="display:block;font-size:0.8rem;color:#475569;margin-bottom:6px;font-weight:500;">Ek Hizmetler (Opsiyonel)</label>
+                            <label style="display:block;font-size:0.8rem;color:#475569;margin-bottom:6px;font-weight:500;">Ek Hizmetler</label>
                             <div id="resEkHizmetKutusu" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;background:#f8fafc;padding:0.75rem;border-radius:8px;border:1px solid #e2e8f0;font-size:0.83rem;"></div>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;">
@@ -439,9 +536,21 @@
 
                 <div class="card">
                     <div class="card-head">
-                        <h3>Rezervasyon Listesi &amp; Hızlı İşlemler</h3>
-                        <div style="display:flex; gap:8px;">
-                            <select id="rezDurumFiltre" onchange="rezervasyonlariYukle()" style="padding:0.4rem; border-radius:6px; border:1px solid #cbd5e1;">
+                        <h3>Rezervasyon Listesi, Arama &amp; Hızlı İşlemler</h3>
+                        <button class="qa-btn" onclick="rezervasyonlariYukle()">Yenile</button>
+                    </div>
+                    <div class="form-grid" style="margin-bottom:1rem;">
+                        <div class="fg">
+                            <label>Misafir Adı / Oda No / Rez No</label>
+                            <input type="text" id="rezAraInput" placeholder="Örn: Zehra, 201 veya 15" onkeydown="if(event.key==='Enter') rezervasyonlariYukle()">
+                        </div>
+                        <div class="fg">
+                            <label>Tarihe Göre Filtrele</label>
+                            <input type="date" id="rezTarihFiltre" onchange="rezervasyonlariYukle()">
+                        </div>
+                        <div class="fg">
+                            <label>Durum</label>
+                            <select id="rezDurumFiltre" onchange="rezervasyonlariYukle()">
                                 <option value="ALL">Tüm Durumlar</option>
                                 <option value="beklemede">Beklemede</option>
                                 <option value="onayli">Onaylı</option>
@@ -449,7 +558,10 @@
                                 <option value="tamamlandi">Tamamlandı</option>
                                 <option value="iptal">İptal</option>
                             </select>
-                            <button class="qa-btn" onclick="rezervasyonlariYukle()">Yenile</button>
+                        </div>
+                        <div class="fg" style="display:flex;gap:6px;">
+                            <button class="qa-btn navy" style="flex:1;padding:0.55rem;" onclick="rezervasyonlariYukle()">Ara</button>
+                            <button class="qa-btn" style="padding:0.55rem 0.8rem;" onclick="rezFiltreTemizle()">Temizle</button>
                         </div>
                     </div>
                     <div style="overflow-x:auto;">
@@ -494,10 +606,37 @@
         </main>
     </div>
 
+    <!-- REZERVASYON / MİSAFİR DETAY MODALI -->
+    <div id="detayModal" class="detail-modal-backdrop hidden" onclick="if(event.target===this) detayModalKapat()">
+        <div class="detail-modal-box">
+            <div class="detail-modal-head">
+                <h3 id="detayModalBaslik">Detay</h3>
+                <button class="qa-btn" onclick="detayModalKapat()">✕ Kapat</button>
+            </div>
+            <div id="detayModalIcerik"></div>
+        </div>
+    </div>
+
+    <!-- İŞLEM MODALI (CHECK-OUT, VARDİYA) -->
+    <div id="resActionModal" class="detail-modal-backdrop hidden" onclick="if(event.target===this) resActionModalKapat()">
+        <div class="detail-modal-box" style="max-width:460px;">
+            <div class="detail-modal-head">
+                <h3 id="resActionModalBaslik">İşlem</h3>
+                <button class="qa-btn" onclick="resActionModalKapat()">✕ Kapat</button>
+            </div>
+            <div id="resActionModalIcerik"></div>
+        </div>
+    </div>
+
     <script>
-        let token = localStorage.getItem("jwt_token") || "";
-        let user = localStorage.getItem("jwt_user") || "";
-        let role = localStorage.getItem("jwt_role") || "";
+        const urlGozetim = new URLSearchParams(window.location.search).get("gozetim") === "1";
+        const adminGozetimToken = localStorage.getItem("admin_jwt_token") || "";
+        const adminGozetimRole = localStorage.getItem("admin_jwt_role") || "";
+        const gozetimAktif = urlGozetim && Boolean(adminGozetimToken) && adminGozetimRole.toLowerCase().includes("yonetici");
+
+        let token = gozetimAktif ? adminGozetimToken : (localStorage.getItem("res_jwt_token") || "");
+        let user = gozetimAktif ? (localStorage.getItem("admin_jwt_user") || "") : (localStorage.getItem("res_jwt_user") || "");
+        let role = gozetimAktif ? adminGozetimRole : (localStorage.getItem("res_jwt_role") || "");
         let tumOdalarData = [];
 
         function escapeHtml(value) {
@@ -519,6 +658,32 @@
             return Boolean(token && (r.includes("resepsiyon") || r.includes("personel") || r.includes("yonetici")));
         }
 
+        function isAdminMode() {
+            const r = (role || "").toLowerCase();
+            return r.includes("yonetici") && !r.includes("resepsiyon");
+        }
+
+        function rolModunuUygula() {
+            const admin = isAdminMode();
+            document.getElementById("adminSupervisionBanner")?.classList.toggle("hidden", !admin);
+            document.getElementById("sbSecAdmin")?.classList.toggle("hidden", !admin);
+            document.getElementById("sbBtnAdminDon")?.classList.toggle("hidden", !admin);
+            const actorEl = document.getElementById("adminActorLabel");
+            if (actorEl) actorEl.textContent = user || "admin";
+
+            // Sadece resepsiyona ait alanları yönetici modunda gizle
+            ["btnTopYeniRez", "btnTopEkHizmet", "sbBtnHizmet", "sbSecKasa", "sbBtnVardiya", "resYeniRezKart"].forEach(id => {
+                document.getElementById(id)?.classList.toggle("hidden", admin);
+            });
+
+            const sub = document.getElementById("sbSubtitle");
+            if (sub) sub.textContent = admin ? "Yönetici Gözetim Modu" : "Ön Büro & Resepsiyon";
+            const topCi = document.getElementById("btnTopCheckin");
+            if (topCi) topCi.textContent = admin ? "+ Acil Check-in (Admin)" : "+ Hızlı Check-in";
+            const ciBtn = document.getElementById("btnCheckInSubmit");
+            if (ciBtn) ciBtn.textContent = admin ? "Acil Check-in Tamamla (Admin)" : "Check-in Tamamla";
+        }
+
         function paneliBaslat() {
             const gate = document.getElementById("resepsiyonLoginGate");
             const root = document.getElementById("resepsiyonPanelRoot");
@@ -526,14 +691,19 @@
                 gate.classList.add("hidden");
                 root.classList.remove("hidden");
                 document.getElementById("sbUserName").textContent = user || "Resepsiyon";
-                document.getElementById("sbUserRole").textContent = role.toLowerCase().includes("yonetici") ? "Yönetici" : "Ön Büro Personeli";
+                document.getElementById("sbUserRole").textContent = isAdminMode() ? "Yönetici (Gözetim)" : "Ön Büro Personeli";
+                rolModunuUygula();
                 gunlukYukle();
                 aktifYukle();
                 odalarYukle();
-                hizmetleriYukle();
+                if (!isAdminMode()) {
+                    hizmetleriYukle();
+                }
 
                 const hashTab = (window.location.hash || "").replace("#", "");
-                const gecerli = ["dashboard", "checkin", "checkout", "odalar", "hizmet", "misafir", "rezervasyon", "vardiya"];
+                const gecerli = isAdminMode()
+                    ? ["dashboard", "checkin", "checkout", "odalar", "misafir", "rezervasyon"]
+                    : ["dashboard", "checkin", "checkout", "odalar", "hizmet", "misafir", "rezervasyon", "vardiya"];
                 const savedTab = gecerli.includes(hashTab)
                     ? hashTab
                     : (sessionStorage.getItem("resepsiyon_active_tab") || "dashboard");
@@ -547,10 +717,15 @@
         }
 
         function oturumHataKontrol(res) {
-            if (res.status === 401 || res.status === 403) {
-                localStorage.removeItem("jwt_token");
-                localStorage.removeItem("jwt_user");
-                localStorage.removeItem("jwt_role");
+            if (res.status === 401) {
+                if (gozetimAktif) {
+                    window.location.href = "/admin";
+                    throw new Error("Yönetici oturum süreniz doldu.");
+                }
+                localStorage.removeItem("res_jwt_token");
+                localStorage.removeItem("res_jwt_user");
+                localStorage.removeItem("res_jwt_role");
+                localStorage.removeItem("res_personel_id");
                 token = ""; user = ""; role = "";
                 paneliBaslat();
                 throw new Error("Oturum süreniz doldu, lütfen tekrar giriş yapın.");
@@ -576,10 +751,10 @@
                 token = data.token;
                 user = data.kullaniciAdi;
                 role = data.rol;
-                localStorage.setItem("jwt_token", token);
-                localStorage.setItem("jwt_user", user);
-                localStorage.setItem("jwt_role", role);
-                if (data.personelId) localStorage.setItem("jwt_personel_id", String(data.personelId));
+                localStorage.setItem("res_jwt_token", token);
+                localStorage.setItem("res_jwt_user", user);
+                localStorage.setItem("res_jwt_role", role);
+                if (data.personelId) localStorage.setItem("res_personel_id", String(data.personelId));
                 paneliBaslat();
                 toastGoster("Hoş geldiniz, " + user);
             } catch (err) {
@@ -592,19 +767,39 @@
             t.textContent = msg;
             t.style.borderLeftColor = hata ? "#dc2626" : "#d4af37";
             t.classList.remove("hidden");
-            setTimeout(() => t.classList.add("hidden"), 4000);
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.add("hidden"), 4000);
+        }
+
+        function toggleResSidebar(force) {
+            const sb = document.querySelector("#resepsiyonPanelRoot .sidebar");
+            const bd = document.getElementById("resSidebarBackdrop");
+            if (!sb) return;
+            const shouldOpen = typeof force === "boolean" ? force : !sb.classList.contains("open");
+            sb.classList.toggle("open", shouldOpen);
+            if (bd) bd.classList.toggle("hidden", !shouldOpen);
         }
 
         function cikisYap() {
-            localStorage.removeItem("jwt_token");
-            localStorage.removeItem("jwt_user");
-            localStorage.removeItem("jwt_role");
-            localStorage.removeItem("jwt_misafir_id");
-            localStorage.removeItem("jwt_personel_id");
-            window.location.href = "/";
+            if (gozetimAktif) {
+                window.location.href = "/admin";
+                return;
+            }
+            localStorage.removeItem("res_jwt_token");
+            localStorage.removeItem("res_jwt_user");
+            localStorage.removeItem("res_jwt_role");
+            localStorage.removeItem("res_personel_id");
+            sessionStorage.removeItem("resepsiyon_active_tab");
+            token = ""; user = ""; role = "";
+            paneliBaslat();
         }
 
         function sekmeAc(ad, baslik, btn) {
+            toggleResSidebar(false);
+            if (isAdminMode() && (ad === "hizmet" || ad === "vardiya")) {
+                toastGoster("Bu bölüm yalnızca Resepsiyon personeline aittir.", true);
+                return;
+            }
             document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
             document.getElementById("tab-" + ad).classList.add("active");
             document.querySelectorAll(".sb-btn").forEach(b => b.classList.remove("active"));
@@ -617,13 +812,20 @@
             } catch (e) {}
 
             if (ad === "misafir") misafirleriYukle();
-            if (ad === "rezervasyon") { rezervasyonlariYukle(); resYeniRezFormunuHazirla(); }
-            if (ad === "vardiya") vardiyaYukle();
+            if (ad === "rezervasyon") {
+                rezervasyonlariYukle();
+                if (!isAdminMode()) resYeniRezFormunuHazirla();
+            }
+            if (ad === "vardiya" && !isAdminMode()) vardiyaYukle();
             if (ad === "odalar") odalarYukle();
             if (ad === "checkout") aktifYukle();
         }
 
         function yeniRezFormunaGit() {
+            if (isAdminMode()) {
+                toastGoster("Yeni rezervasyon oluşturma işlemi yalnızca Resepsiyon personeline aittir.", true);
+                return;
+            }
             sekmeAcById("rezervasyon");
             setTimeout(() => {
                 document.getElementById("resYeniRezKart")?.scrollIntoView({ behavior: "smooth" });
@@ -684,9 +886,9 @@
                     if (box) {
                         box.innerHTML = hizmetler.length
                             ? hizmetler.map(h => `
-                                <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-                                    <span><input type="checkbox" class="res-ek-cb" value="${Number(h.id)}" data-fiyat="${Number(h.birim_fiyat)}" onchange="resRezTutarHesapla()" style="width:auto;margin-right:6px;">${escapeHtml(h.hizmet_adi)}</span>
-                                    <strong>+${escapeHtml(h.birim_fiyat)} ₺</strong>
+                                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                                    <input type="checkbox" class="res-ek-cb" value="${Number(h.id)}" data-fiyat="${Number(h.birim_fiyat)}" onchange="resRezTutarHesapla()" style="width:auto;">
+                                    <span>${escapeHtml(h.hizmet_adi)}</span>
                                 </label>`).join("")
                             : `<span class="muted">Ek hizmet bulunamadı.</span>`;
                     }
@@ -695,12 +897,35 @@
             } catch (e) {}
         }
 
+        function resActionModalAc(baslik, html) {
+            document.getElementById("resActionModalBaslik").textContent = baslik;
+            document.getElementById("resActionModalIcerik").innerHTML = html;
+            document.getElementById("resActionModal").classList.remove("hidden");
+        }
+
+        function resActionModalKapat() {
+            document.getElementById("resActionModal")?.classList.add("hidden");
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                detayModalKapat();
+                resActionModalKapat();
+            }
+        });
+
         function resRezTutarHesapla() {
             const g = document.getElementById("resGirisTarihi")?.value;
             const c = document.getElementById("resCikisTarihi")?.value;
             const oSel = document.getElementById("resOdaSec");
             const opt = oSel?.options[oSel.selectedIndex];
             const fiyat = parseFloat(opt?.dataset?.fiyat || "0");
+            const kap = parseInt(opt?.dataset?.kapasite || "6", 10);
+            const kisiEl = document.getElementById("resKisiSayisi");
+            if (kisiEl && kap > 0) {
+                kisiEl.max = String(kap);
+                if (parseInt(kisiEl.value || "1", 10) > kap) kisiEl.value = String(kap);
+            }
             const ozet = document.getElementById("resRezOzet");
             if (!ozet) return;
             if (!g || !c || g < resBugunStr()) {
@@ -754,6 +979,8 @@
                 if (!res.ok) throw new Error(data.message || "Rezervasyon oluşturulamadı.");
                 toastGoster(data.mesaj || "Rezervasyon oluşturuldu.");
                 e.target.reset();
+                const yeniCb = document.getElementById("resYeniMisafirCb");
+                if (yeniCb) yeniCb.checked = false;
                 resMisafirModuDegistir();
                 rezervasyonlariYukle();
                 gunlukYukle();
@@ -832,9 +1059,9 @@
                         <td>#${escapeHtml(r.rezervasyon_id)}</td>
                         <td><strong>${escapeHtml(r.misafir_ad)}</strong></td>
                         <td>Oda ${escapeHtml(r.oda_numarasi)} <span class="badge b-${escapeHtml(r.oda_durumu)}">${escapeHtml(r.oda_durumu)}</span></td>
-                        <td>${escapeHtml(r.giris_tarihi)} / ${escapeHtml(r.cikis_tarihi)}</td>
+                        <td><span class="date-badge">📅 ${escapeHtml(r.giris_tarihi)}</span> / <span class="date-badge">📅 ${escapeHtml(r.cikis_tarihi)}</span></td>
                         <td>${escapeHtml(r.kisi_sayisi)}</td>
-                        <td><button class="qa-btn navy" style="padding:0.3rem 0.65rem;" onclick="checkOutYap(${Number(r.konaklama_id)})">Ödeme &amp; Check-out</button></td>
+                        <td><button class="qa-btn navy" style="padding:0.3rem 0.65rem;" onclick="checkOutYap(${Number(r.konaklama_id)})">${isAdminMode() ? 'Acil Ödeme &amp; Check-out' : 'Ödeme &amp; Check-out'}</button></td>
                     </tr>`).join("") : `<tr><td colspan="7" class="muted">Aktif konaklayan misafir yok.</td></tr>`;
             } catch (err) {
                 toastGoster(err.message, true);
@@ -886,13 +1113,16 @@
                     <td><span class="badge b-${escapeHtml(durum)}">${escapeHtml(durum)}</span></td>
                     <td>${escapeHtml(row.son_temizlik_tarihi || "-")}</td>
                     <td>${escapeHtml(row.son_temizleyen_personel || "-")}</td>
-                    <td>
+                    <td style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                         <select onchange="odaDurumuGuncelle(${Number(row.oda_id)}, this.value)" style="padding:0.3rem;border-radius:6px;border:1px solid #cbd5e1;font-size:0.8rem;">
                             <option value="bos" ${durum === 'bos' ? 'selected' : ''}>Boş (Hazır)</option>
                             <option value="dolu" ${durum === 'dolu' ? 'selected' : ''}>Dolu</option>
                             <option value="temizlikte" ${durum === 'temizlikte' ? 'selected' : ''}>Temizlikte</option>
                             <option value="bakimda" ${durum === 'bakimda' ? 'selected' : ''}>Bakımda</option>
                         </select>
+                        ${durum === 'bakimda'
+                            ? `<button class="qa-btn green" style="padding:0.25rem 0.55rem;font-size:0.76rem;" onclick="odaDurumuGuncelle(${Number(row.oda_id)}, 'bos')">Bakımdan Aç</button>`
+                            : `<button class="qa-btn brown" style="padding:0.25rem 0.55rem;font-size:0.76rem;" onclick="odaDurumuGuncelle(${Number(row.oda_id)}, 'bakimda')">Bakıma Al</button>`}
                     </td>
                 </tr>`;
             }).join("");
@@ -911,6 +1141,7 @@
                 odalarYukle();
             } catch (err) {
                 toastGoster(err.message, true);
+                odalariRender();
             }
         }
 
@@ -920,9 +1151,39 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 document.getElementById("hzHizmetId").innerHTML = data.map(h =>
-                    `<option value="${Number(h.id)}">${escapeHtml(h.hizmet_adi)} (${escapeHtml(h.birim_fiyat)} ₺)</option>`
+                    `<option value="${Number(h.id)}">${escapeHtml(h.hizmet_adi)}</option>`
                 ).join("");
+                const tbody = document.getElementById("tblEkHizmetlerBody");
+                if (tbody) {
+                    tbody.innerHTML = data.length
+                        ? data.map(h => `<tr><td>#${Number(h.id)}</td><td><strong>${escapeHtml(h.hizmet_adi)}</strong></td><td>${escapeHtml(h.aciklama || '-')}</td><td><strong>${escapeHtml(h.birim_fiyat)} ₺</strong></td></tr>`).join("")
+                        : `<tr><td colspan="4" class="muted">Henüz ek hizmet tanımlanmamış.</td></tr>`;
+                }
             } catch (err) {}
+        }
+
+        async function yeniEkHizmetTanimla(e) {
+            e.preventDefault();
+            const hizmetAdi = document.getElementById("yeniHzAd").value.trim();
+            const birimFiyat = parseFloat(document.getElementById("yeniHzFiyat").value);
+            const aciklama = document.getElementById("yeniHzAciklama").value.trim();
+            if (!hizmetAdi || isNaN(birimFiyat) || birimFiyat <= 0) {
+                toastGoster("Hizmet adı ve 0'dan büyük birim fiyat zorunludur.", true);
+                return;
+            }
+            try {
+                const res = await fetch("/api/resepsiyon/ek-hizmet-tanimla", {
+                    method: "POST", headers: getHeaders(),
+                    body: JSON.stringify({ hizmetAdi, birimFiyat, aciklama })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || "Ek hizmet tanımlanamadı.");
+                toastGoster(data.mesaj || "Yeni ek hizmet eklendi.");
+                e.target.reset();
+                hizmetleriYukle();
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
         }
 
         async function hizliCheckIn(rezId) {
@@ -974,19 +1235,56 @@
                 const tutarRes = await fetch(`/api/resepsiyon/konaklama-tutar/${konaklamaId}`, { headers: getHeaders() });
                 const tutarData = await tutarRes.json().catch(() => ({}));
                 if (!tutarRes.ok) throw new Error(tutarData.message || "Konaklama tutarı hesaplanamadı.");
-                const varsayilan = tutarData.p_genel_toplam ?? 0;
-                const tutar = prompt(`Toplam tutar: ${varsayilan} ₺\nAlınacak tutarı onaylayın:`, varsayilan);
-                if (tutar === null || tutar.trim() === "") return;
-                const odemeTuru = prompt("Ödeme türü (nakit / kart / havale / eft):", "kart") || "kart";
+                const odaTutar = Number(tutarData.p_oda_tutari ?? 0);
+                const hizmetTutar = Number(tutarData.p_hizmet_tutari ?? 0);
+                const varsayilan = Number(tutarData.p_genel_toplam ?? 0);
 
+                resActionModalAc(`Check-out & Ödeme — Konaklama #${konaklamaId}`, `
+                    <div class="detail-grid" style="margin-bottom:0.9rem;">
+                        <div class="detail-kv"><small>Oda / Rezervasyon</small><strong>${odaTutar.toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Konaklama Ek Hizmet</small><strong>${hizmetTutar.toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Kalan Ödenecek</small><strong style="color:#166534;">${varsayilan.toFixed(2)} ₺</strong></div>
+                    </div>
+                    <form onsubmit="checkOutOnayla(event, ${Number(konaklamaId)})" style="display:flex;flex-direction:column;gap:0.75rem;">
+                        <div class="fg">
+                            <label>Alınacak Tutar (₺) *</label>
+                            <input type="number" id="coTutarInput" step="0.01" min="0.01" value="${varsayilan.toFixed(2)}" required>
+                        </div>
+                        <div class="fg">
+                            <label>Ödeme Türü *</label>
+                            <select id="coOdemeTuruSelect" required>
+                                <option value="kart">Kart</option>
+                                <option value="nakit">Nakit</option>
+                                <option value="havale">Havale</option>
+                                <option value="eft">EFT</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.35rem;">
+                            <button type="button" class="qa-btn" onclick="resActionModalKapat()">İptal</button>
+                            <button type="submit" class="qa-btn green">Ödemeyi Al &amp; Check-out</button>
+                        </div>
+                    </form>
+                `);
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        async function checkOutOnayla(e, konaklamaId) {
+            e.preventDefault();
+            const tutar = document.getElementById("coTutarInput")?.value;
+            const odemeTuru = document.getElementById("coOdemeTuruSelect")?.value || "kart";
+            try {
                 const res = await fetch("/api/resepsiyon/check-out", {
                     method: "POST", headers: getHeaders(),
                     body: JSON.stringify({ konaklamaId, tutar, odemeTuru })
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || data.error || "Check-out başarısız.");
+                resActionModalKapat();
                 toastGoster(data.mesaj || "Check-out ve ödeme tamamlandı.");
-                gunlukYukle(); aktifYukle(); odalarYukle(); vardiyaYukle();
+                gunlukYukle(); aktifYukle(); odalarYukle();
+                if (!isAdminMode()) vardiyaYukle();
             } catch (err) {
                 toastGoster(err.message, true);
             }
@@ -1009,16 +1307,40 @@
                         <td>${escapeHtml(m.rez_sayisi)}</td>
                         <td>${escapeHtml(m.sadakat_puani)}</td>
                         <td>${m.kara_liste ? '<span class="badge b-dolu">Kara Liste</span>' : '<span class="badge b-bos">Normal</span>'}</td>
-                    </tr>`).join("") : `<tr><td colspan="8" class="muted">Eşleşen misafir bulunamadı.</td></tr>`;
+                        <td><button class="qa-btn" style="padding:0.25rem 0.6rem;font-size:0.78rem;" onclick="misafirDetayAc(${Number(m.id)})">Detay &amp; Harcamalar</button></td>
+                    </tr>`).join("") : `<tr><td colspan="9" class="muted">Eşleşen misafir bulunamadı.</td></tr>`;
             } catch (err) {
                 toastGoster(err.message, true);
             }
         }
 
+        function rezDurumBadgeClass(durum) {
+            if (durum === "onayli" || durum === "aktif") return "b-bos";
+            if (durum === "iptal") return "b-dolu";
+            if (durum === "tamamlandi") return "b-bakimda";
+            return "b-temizlikte";
+        }
+
+        function rezFiltreTemizle() {
+            const qEl = document.getElementById("rezAraInput");
+            const tEl = document.getElementById("rezTarihFiltre");
+            const dEl = document.getElementById("rezDurumFiltre");
+            if (qEl) qEl.value = "";
+            if (tEl) tEl.value = "";
+            if (dEl) dEl.value = "ALL";
+            rezervasyonlariYukle();
+        }
+
         async function rezervasyonlariYukle() {
             const durum = document.getElementById("rezDurumFiltre")?.value || "ALL";
+            const q = document.getElementById("rezAraInput")?.value?.trim() || "";
+            const tarih = document.getElementById("rezTarihFiltre")?.value || "";
+            const params = new URLSearchParams();
+            params.set("durum", durum);
+            if (q) params.set("q", q);
+            if (tarih) params.set("tarih", tarih);
             try {
-                const res = await fetch(`/api/resepsiyon/rezervasyonlar?durum=${encodeURIComponent(durum)}`, { headers: getHeaders() });
+                const res = await fetch(`/api/resepsiyon/rezervasyonlar?${params.toString()}`, { headers: getHeaders() });
                 const list = await res.json().catch(() => ([]));
                 if (!res.ok) throw new Error(list.message || "Rezervasyonlar yüklenemedi.");
                 const tbody = document.getElementById("tblRezBody");
@@ -1027,17 +1349,208 @@
                         <td>#${escapeHtml(r.id)}</td>
                         <td><strong>${escapeHtml(r.misafir_adi)}</strong></td>
                         <td>Oda ${escapeHtml(r.oda_numarasi)}</td>
-                        <td>${escapeHtml(r.giris_tarihi)}</td>
-                        <td>${escapeHtml(r.cikis_tarihi)}</td>
+                        <td><span class="date-badge">📅 ${escapeHtml(r.giris_tarihi)}</span></td>
+                        <td><span class="date-badge">📅 ${escapeHtml(r.cikis_tarihi)}</span></td>
                         <td>${escapeHtml(r.kisi_sayisi)}</td>
-                        <td>${escapeHtml(r.toplam_tutar)} ₺</td>
-                        <td><span class="badge b-temizlikte">${escapeHtml(r.durum)}</span></td>
+                        <td>${Number(r.toplam_tutar || 0).toFixed(2)} ₺</td>
+                        <td><span class="badge ${rezDurumBadgeClass(r.durum)}">${escapeHtml(r.durum)}</span></td>
                         <td style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <button class="qa-btn" style="padding:0.25rem 0.5rem;" onclick="rezervasyonDetayAc(${Number(r.id)})">Detay</button>
                             ${r.durum === 'beklemede' ? `<button class="qa-btn navy" style="padding:0.25rem 0.5rem;" onclick="rezDurumGuncelle(${Number(r.id)}, 'onayli')">Onayla</button>` : ''}
-                            ${(r.durum === 'beklemede' || r.durum === 'onayli') ? `<button class="qa-btn green" style="padding:0.25rem 0.5rem;" onclick="hizliCheckIn(${Number(r.id)})">Check-in</button>` : ''}
+                            ${(r.durum === 'beklemede' || r.durum === 'onayli') ? `<button class="qa-btn green" style="padding:0.25rem 0.5rem;" onclick="hizliCheckIn(${Number(r.id)})">${isAdminMode() ? 'Acil Check-in' : 'Check-in'}</button>` : ''}
                             ${(r.durum === 'beklemede' || r.durum === 'onayli') ? `<button class="qa-btn danger" style="padding:0.25rem 0.5rem;" onclick="rezDurumGuncelle(${Number(r.id)}, 'iptal')">İptal</button>` : ''}
                         </td>
                     </tr>`).join("") : `<tr><td colspan="9" class="muted">Rezervasyon bulunamadı.</td></tr>`;
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        function detayModalAc(baslik, html) {
+            document.getElementById("detayModalBaslik").textContent = baslik;
+            document.getElementById("detayModalIcerik").innerHTML = html;
+            document.getElementById("detayModal").classList.remove("hidden");
+        }
+
+        function detayModalKapat() {
+            document.getElementById("detayModal").classList.add("hidden");
+        }
+
+        async function rezervasyonDetayAc(id, acikPii = false) {
+            try {
+                const res = await fetch(`/api/resepsiyon/rezervasyonlar/${id}/detay?acikPii=${acikPii ? 'true' : 'false'}`, { headers: getHeaders() });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || "Rezervasyon detayı alınamadı.");
+
+                const r = data.rezervasyon || {};
+                const oz = data.ozet || {};
+                const ekler = data.ekHizmetler || [];
+                const odemeler = data.odemeler || [];
+                const piiBar = data.piiMaskeli
+                    ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;background:#fef9c3;border:1px solid #fde047;color:#854d0e;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
+                           <span>🔒 KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
+                           <button class="qa-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;" onclick="rezervasyonDetayAc(${Number(id)}, true)">Açık Göster (Denetim Kaydına İşlenir)</button>
+                       </div>`
+                    : `<div style="background:#e0f2fe;border:1px solid #bae6fd;color:#075985;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
+                           👁 Açık kimlik/iletişim verisi görüntülendi (KVKK denetim kaydı oluşturuldu).
+                       </div>`;
+
+                const html = `
+                    ${piiBar}
+                    <div class="detail-grid">
+                        <div class="detail-kv"><small>Misafir</small><strong>${escapeHtml(r.misafir_adi)}</strong></div>
+                        <div class="detail-kv"><small>TC / Kimlik No</small><strong>${escapeHtml(r.kimlik_no || '-')}</strong></div>
+                        <div class="detail-kv"><small>Telefon / E-posta</small><strong>${escapeHtml(r.telefon || '-')} • ${escapeHtml(r.eposta || '-')}</strong></div>
+                        <div class="detail-kv"><small>Oda &amp; Tip</small><strong>Oda ${escapeHtml(r.oda_numarasi)} (${escapeHtml(r.oda_tipi)})</strong></div>
+                        <div class="detail-kv"><small>Tarihler</small><strong>${escapeHtml(r.giris_tarihi)} → ${escapeHtml(r.cikis_tarihi)} (${escapeHtml(r.kisi_sayisi)} kişi)</strong></div>
+                        <div class="detail-kv"><small>Durum</small><strong><span class="badge ${rezDurumBadgeClass(r.durum)}">${escapeHtml(r.durum)}</span></strong></div>
+                        <div class="detail-kv"><small>Gerçek Giriş / Çıkış</small><strong>${escapeHtml(r.gercek_giris || 'Henüz yok')} / ${escapeHtml(r.gercek_cikis || '-')}</strong></div>
+                        <div class="detail-kv"><small>İşlem Personeli</small><strong>Giriş: ${escapeHtml(r.giris_personel || '-')} • Çıkış: ${escapeHtml(r.cikis_personel || '-')}</strong></div>
+                    </div>
+
+                    <div class="detail-grid">
+                        <div class="detail-kv"><small>Rezervasyon Tutarı</small><strong>${Number(oz.rezervasyonTutari || 0).toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Ek Hizmetler</small><strong>${Number(oz.ekHizmetToplam || 0).toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Tahsil Edilen</small><strong style="color:#166534;">${Number(oz.odenenToplam || 0).toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Kapıda / Bekleyen</small><strong style="color:#b45309;">${Number(oz.bekleyenOdemeToplam || 0).toFixed(2)} ₺</strong></div>
+                    </div>
+
+                    <h4 class="detail-section-title">Ekstra Hizmetler</h4>
+                    <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Kaynak</th><th>Hizmet</th><th>Adet</th><th>Birim Fiyat</th><th>Toplam</th></tr></thead>
+                        <tbody>
+                            ${ekler.length ? ekler.map(h => `
+                                <tr>
+                                    <td>${escapeHtml(h.kaynak)}</td>
+                                    <td><strong>${escapeHtml(h.hizmet_adi)}</strong></td>
+                                    <td>${escapeHtml(h.adet)}</td>
+                                    <td>${Number(h.birim_fiyat || 0).toFixed(2)} ₺</td>
+                                    <td><strong>${Number(h.toplam_tutar || 0).toFixed(2)} ₺</strong></td>
+                                </tr>`).join("") : `<tr><td colspan="5" class="muted">Ekstra hizmet kaydı yok.</td></tr>`}
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <h4 class="detail-section-title">Faturalar &amp; Ödemeler</h4>
+                    <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Kaynak</th><th>Fatura / Belge No</th><th>Yöntem</th><th>Durum</th><th>Tarih</th><th>Tutar</th></tr></thead>
+                        <tbody>
+                            ${odemeler.length ? odemeler.map(o => `
+                                <tr>
+                                    <td>${escapeHtml(o.kaynak)}</td>
+                                    <td><code>${escapeHtml(o.fatura_no)}</code></td>
+                                    <td>${escapeHtml(o.yontem)}</td>
+                                    <td><span class="badge ${o.durum === 'odendi' ? 'b-bos' : 'b-temizlikte'}">${escapeHtml(o.durum)}</span></td>
+                                    <td>${escapeHtml(o.tarih || '-')}</td>
+                                    <td><strong>${Number(o.tutar || 0).toFixed(2)} ₺</strong></td>
+                                </tr>`).join("") : `<tr><td colspan="6" class="muted">Henüz ödeme / fatura kaydı yok.</td></tr>`}
+                        </tbody>
+                    </table>
+                    </div>
+                `;
+                detayModalAc(`Rezervasyon #${id} Detayı`, html);
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        async function misafirDetayAc(id, acikPii = false) {
+            try {
+                const res = await fetch(`/api/resepsiyon/misafirler/${id}/detay?acikPii=${acikPii ? 'true' : 'false'}`, { headers: getHeaders() });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || "Misafir detayı alınamadı.");
+
+                const m = data.misafir || {};
+                const oz = data.ozet || {};
+                const konaklamalar = data.konaklamalar || [];
+                const ekler = data.ekHizmetler || [];
+                const odemeler = data.odemeler || [];
+                const piiBar = data.piiMaskeli
+                    ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;background:#fef9c3;border:1px solid #fde047;color:#854d0e;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
+                           <span>🔒 KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
+                           <button class="qa-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;" onclick="misafirDetayAc(${Number(id)}, true)">Açık Göster (Denetim Kaydına İşlenir)</button>
+                       </div>`
+                    : `<div style="background:#e0f2fe;border:1px solid #bae6fd;color:#075985;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
+                           👁 Açık kimlik/iletişim verisi görüntülendi (KVKK denetim kaydı oluşturuldu).
+                       </div>`;
+
+                const html = `
+                    ${piiBar}
+                    <div class="detail-grid">
+                        <div class="detail-kv"><small>Ad Soyad</small><strong>${escapeHtml(m.ad)} ${escapeHtml(m.soyad)}</strong></div>
+                        <div class="detail-kv"><small>TC / Kimlik No</small><strong>${escapeHtml(m.kimlik_no || '-')}</strong></div>
+                        <div class="detail-kv"><small>Telefon</small><strong>${escapeHtml(m.telefon || '-')}</strong></div>
+                        <div class="detail-kv"><small>E-posta</small><strong>${escapeHtml(m.eposta || '-')}</strong></div>
+                        <div class="detail-kv"><small>Doğum Tarihi</small><strong>${escapeHtml(m.dogum_tarihi || '-')}</strong></div>
+                        <div class="detail-kv"><small>Adres</small><strong>${escapeHtml(m.adres || '-')}</strong></div>
+                        <div class="detail-kv"><small>Sadakat Puanı</small><strong>${escapeHtml(m.sadakat_puani ?? 0)} Puan</strong></div>
+                        <div class="detail-kv"><small>CRM Durumu</small><strong>${m.kara_liste ? '<span class="badge b-dolu">Kara Liste</span>' : '<span class="badge b-bos">Normal</span>'} ${m.crm_notu ? '— ' + escapeHtml(m.crm_notu) : ''}</strong></div>
+                    </div>
+
+                    <div class="detail-grid">
+                        <div class="detail-kv"><small>Toplam Rezervasyon</small><strong>${escapeHtml(oz.rezervasyonSayisi ?? 0)}</strong></div>
+                        <div class="detail-kv"><small>Oda &amp; Rezervasyon Toplamı</small><strong>${Number(oz.odaVeRezToplam || 0).toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Ekstra Harcamalar</small><strong>${Number(oz.ekHizmetToplam || 0).toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Tahsil Edilen Toplam</small><strong style="color:#166534;">${Number(oz.odenenToplam || 0).toFixed(2)} ₺</strong></div>
+                    </div>
+
+                    <h4 class="detail-section-title">Konaklama &amp; Rezervasyon Geçmişi</h4>
+                    <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Rez</th><th>Oda</th><th>Giriş / Çıkış</th><th>Kişi</th><th>Tutar</th><th>Durum</th></tr></thead>
+                        <tbody>
+                            ${konaklamalar.length ? konaklamalar.map(k => `
+                                <tr>
+                                    <td>#${escapeHtml(k.rezervasyon_id)}</td>
+                                    <td>Oda ${escapeHtml(k.oda_numarasi)} (${escapeHtml(k.oda_tipi)})</td>
+                                    <td><span class="date-badge">📅 ${escapeHtml(k.giris_tarihi)}</span> → <span class="date-badge">📅 ${escapeHtml(k.cikis_tarihi)}</span></td>
+                                    <td>${escapeHtml(k.kisi_sayisi)}</td>
+                                    <td><strong>${Number(k.toplam_tutar || 0).toFixed(2)} ₺</strong></td>
+                                    <td><span class="badge ${rezDurumBadgeClass(k.durum)}">${escapeHtml(k.durum)}</span></td>
+                                </tr>`).join("") : `<tr><td colspan="6" class="muted">Konaklama geçmişi bulunmuyor.</td></tr>`}
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <h4 class="detail-section-title">Ekstra Hizmet Harcamaları</h4>
+                    <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Kaynak</th><th>Rez / Oda</th><th>Hizmet</th><th>Adet</th><th>Tutar</th></tr></thead>
+                        <tbody>
+                            ${ekler.length ? ekler.map(h => `
+                                <tr>
+                                    <td>${escapeHtml(h.kaynak)}</td>
+                                    <td>#${escapeHtml(h.rezervasyon_id)} / Oda ${escapeHtml(h.oda_numarasi)}</td>
+                                    <td><strong>${escapeHtml(h.hizmet_adi)}</strong></td>
+                                    <td>${escapeHtml(h.adet)}</td>
+                                    <td><strong>${Number(h.toplam_tutar || 0).toFixed(2)} ₺</strong></td>
+                                </tr>`).join("") : `<tr><td colspan="5" class="muted">Ekstra hizmet harcaması yok.</td></tr>`}
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <h4 class="detail-section-title">Fatura &amp; Ödeme Geçmişi</h4>
+                    <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Kaynak</th><th>Rez</th><th>Fatura No</th><th>Yöntem</th><th>Durum</th><th>Tarih</th><th>Tutar</th></tr></thead>
+                        <tbody>
+                            ${odemeler.length ? odemeler.map(o => `
+                                <tr>
+                                    <td>${escapeHtml(o.kaynak)}</td>
+                                    <td>#${escapeHtml(o.rezervasyon_id)}</td>
+                                    <td><code>${escapeHtml(o.fatura_no)}</code></td>
+                                    <td>${escapeHtml(o.yontem)}</td>
+                                    <td><span class="badge ${o.durum === 'odendi' ? 'b-bos' : 'b-temizlikte'}">${escapeHtml(o.durum)}</span></td>
+                                    <td>${escapeHtml(o.tarih || '-')}</td>
+                                    <td><strong>${Number(o.tutar || 0).toFixed(2)} ₺</strong></td>
+                                </tr>`).join("") : `<tr><td colspan="7" class="muted">Fatura / ödeme kaydı yok.</td></tr>`}
+                        </tbody>
+                    </table>
+                    </div>
+                `;
+                detayModalAc(`Misafir #${id} — ${m.ad || ''} ${m.soyad || ''} (Harcamalar & Geçmiş)`, html);
             } catch (err) {
                 toastGoster(err.message, true);
             }
@@ -1089,8 +1602,24 @@
             }
         }
 
-        async function vardiyaAc() {
-            const notlar = prompt("Vardiya açılış notu (opsiyonel):", "") ?? "";
+        function vardiyaAc() {
+            resActionModalAc("Yeni Vardiya Aç", `
+                <form onsubmit="vardiyaAcOnayla(event)" style="display:flex;flex-direction:column;gap:0.75rem;">
+                    <div class="fg">
+                        <label>Vardiya Açılış Notu</label>
+                        <input type="text" id="vardiyaAcNotInput" placeholder="Örn: Sabah vardiyası devir alındı">
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+                        <button type="button" class="qa-btn" onclick="resActionModalKapat()">İptal</button>
+                        <button type="submit" class="qa-btn green">Vardiya Aç</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function vardiyaAcOnayla(e) {
+            e.preventDefault();
+            const notlar = document.getElementById("vardiyaAcNotInput")?.value?.trim() || "";
             try {
                 const res = await fetch("/api/resepsiyon/vardiya/ac", {
                     method: "POST", headers: getHeaders(),
@@ -1098,6 +1627,7 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || "Vardiya açılamadı.");
+                resActionModalKapat();
                 toastGoster(data.mesaj || "Vardiya açıldı.");
                 vardiyaYukle();
             } catch (err) {
@@ -1105,9 +1635,24 @@
             }
         }
 
-        async function vardiyaKapat() {
-            const notlar = prompt("Vardiya kapanış notu (opsiyonel):", "");
-            if (notlar === null) return;
+        function vardiyaKapat() {
+            resActionModalAc("Vardiyayı Kapat", `
+                <form onsubmit="vardiyaKapatOnayla(event)" style="display:flex;flex-direction:column;gap:0.75rem;">
+                    <div class="fg">
+                        <label>Vardiya Kapanış Notu</label>
+                        <input type="text" id="vardiyaKapatNotInput" placeholder="Örn: Kasa sayımı tamamlandı">
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+                        <button type="button" class="qa-btn" onclick="resActionModalKapat()">İptal</button>
+                        <button type="submit" class="qa-btn danger">Vardiyayı Kapat</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function vardiyaKapatOnayla(e) {
+            e.preventDefault();
+            const notlar = document.getElementById("vardiyaKapatNotInput")?.value?.trim() || "";
             try {
                 const res = await fetch("/api/resepsiyon/vardiya/kapat", {
                     method: "POST", headers: getHeaders(),
@@ -1115,6 +1660,7 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || "Vardiya kapatılamadı.");
+                resActionModalKapat();
                 toastGoster(data.mesaj || "Vardiya kapatıldı.");
                 vardiyaYukle();
             } catch (err) {

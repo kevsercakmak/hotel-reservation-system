@@ -1,0 +1,28 @@
+# Bu dosyayı aynı klasörde 'application-local.properties' olarak kopyalayıp kendi yerel bilgilerinizi girin.
+# DİKKAT: application-local.properties dosyası .gitignore içindedir ve Git'e gönderilmez.
+
+# PostgreSQL Bağlantısı
+spring.datasource.url=jdbc:postgresql://localhost:5432/hotel_db
+spring.datasource.username=postgres
+spring.datasource.password=BURAYA_POSTGRES_SIFRENIZI_YAZIN
+
+# JWT İmzalama Gizli Anahtarı (En az 32 karakter rastgele değer üretin)
+jwt.secret=BURAYA_EN_AZ_32_KARAKTERLIK_GUCLU_RASTGELE_JWT_ANAHTARI_YAZIN
+
+# İzin Verilen CORS Adresleri (virgülle ayrılmış)
+app.cors.allowed-origins=http://localhost:8080,http://127.0.0.1:8080
+
+# Swagger UI'ı yalnızca yerel geliştirmede herkese açmak isterseniz true yapabilirsiniz (Üretimde false bırakın)
+app.swagger.public=false
+
+# İlk Yönetici Hesabı (Veritabanında henüz hiç yönetici yoksa otomatik oluşturulur)
+app.seed.admin-username=admin
+app.seed.admin-password=
+
+# Opsiyonel SMTP E-posta Gönderimi
+app.mail.enabled=false
+app.mail.host=smtp.gmail.com
+app.mail.port=587
+app.mail.username=
+app.mail.password=
+app.mail.from=noreply@grandaurelia.com

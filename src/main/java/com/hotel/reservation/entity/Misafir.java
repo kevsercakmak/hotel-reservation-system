@@ -40,6 +40,24 @@ public class Misafir {
     @Column(name = "adres", columnDefinition = "TEXT")
     private String adres;
 
+    @Column(name = "kara_liste")
+    @Builder.Default
+    private Boolean karaListe = Boolean.FALSE;
+
+    @Column(name = "kvkk_onay")
+    @Builder.Default
+    private Boolean kvkkOnay = Boolean.FALSE;
+
+    @Column(name = "kvkk_onay_tarihi")
+    private LocalDateTime kvkkOnayTarihi;
+
+    @Column(name = "kvkk_versiyon", length = 20)
+    private String kvkkVersiyon;
+
+    @Column(name = "anonimlestirildi")
+    @Builder.Default
+    private Boolean anonimlestirildi = Boolean.FALSE;
+
     @Column(name = "olusturma_tarihi", updatable = false)
     private LocalDateTime olusturmaTarihi;
 

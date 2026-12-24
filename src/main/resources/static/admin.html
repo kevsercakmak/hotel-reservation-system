@@ -5,22 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yönetici Kontrol Paneli  | Grand Aurelia</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
         .admin-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 66px); }
-        @media (max-width: 900px) { .admin-layout { grid-template-columns: 1fr; } }
         .sidebar { background: var(--navy-light); color: #cbd5e1; padding: 1.25rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
         .side-btn {
             background: transparent; border: none; color: #cbd5e1; text-align: left;
             padding: 0.75rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
         }
         .side-btn:hover, .side-btn.active { background: var(--navy); color: var(--gold); border-left: 3px solid var(--gold); }
-        .admin-main { padding: 1.75rem; }
+        .admin-main { padding: 1.75rem; min-width: 0; }
         .panel-sec { display: none; }
         .panel-sec.active { display: block; }
         .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.78rem; border-radius: 5px; border: none; cursor: pointer; font-weight: 600; }
         .btn-info { background: #0284c7; color: #fff; }
         .btn-ok { background: #16a34a; color: #fff; }
         .btn-warn { background: #d97706; color: #fff; }
+        .stock-add-form { display: grid; grid-template-columns: 1.4fr 1fr 0.7fr 0.7fr auto; gap: 0.45rem; margin: 0.6rem 0 0.9rem; align-items: center; }
+        #adminMenuToggle { display: none; }
+        @media (max-width: 900px) {
+            .admin-layout { grid-template-columns: 1fr; }
+            #adminMenuToggle { display: inline-flex; }
+            .sidebar {
+                position: fixed; top: 0; left: 0; bottom: 0;
+                width: 260px; max-width: 82vw;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                z-index: 260;
+                overflow-y: auto;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .admin-main { padding: 1rem; }
+        }
+        @media (max-width: 600px) {
+            .stock-add-form { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
@@ -32,9 +51,11 @@
                 <small>Otel Yönetim & Operasyon Merkezi </small>
             </div>
         </div>
+        <button type="button" id="adminMenuToggle" class="mobile-menu-btn" onclick="toggleAdminSidebar()" aria-label="Menüyü aç/kapat">☰ Menü</button>
     </header>
 
-    <div id="toast" class="toast hidden"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <div id="adminSidebarBackdrop" class="sidebar-backdrop hidden" onclick="toggleAdminSidebar(false)"></div>
 
     <!-- YETKİSİZ GİRİŞ EKRANI -->
     <div id="adminLoginGate" class="container" style="max-width:420px;margin-top:4rem;">
@@ -66,8 +87,8 @@
             <button class="side-btn" onclick="openAdminTab('yorumlar', this)">⭐ Yorum Moderasyonu</button>
             <button class="side-btn" onclick="openAdminTab('audit', this)">🛡 Denetim Kayıtları</button>
             <hr style="border-color:rgba(255,255,255,0.1);">
-            <button class="side-btn" onclick="window.location.href='/resepsiyon'">🛎 Resepsiyon Paneli</button>
-            <button class="side-btn" onclick="window.location.href='/'">🌐 Müşteri Sitesini Aç</button>
+            <button class="side-btn" onclick="window.location.href='/resepsiyon?gozetim=1'">🛎 Resepsiyon Paneli</button>
+            <button class="side-btn" onclick="window.open('/', '_blank')">🌐 Müşteri Sitesini Aç</button>
             <div style="margin-top:auto;padding:1rem 1.2rem;border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.2);">
                 <div id="adminUserName" style="font-size:0.84rem;color:#ffffff;font-weight:600;">admin</div>
                 <span style="font-size:0.72rem;color:#d4af37;margin-bottom:0.6rem;display:block;">Yönetici</span>
@@ -88,6 +109,34 @@
                     <div class="stat-card"><span>Aylık Rezervasyon</span><strong id="kRez">-</strong></div>
                     <div class="stat-card"><span>Doluluk Oranı</span><strong id="kDoluluk">-</strong></div>
                     <div class="stat-card"><span>Toplam Oda</span><strong id="kOda">-</strong></div>
+                </div>
+
+                <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-bottom:1.25rem;align-items:center;">
+                    <span class="status-pill status-bos">Boş: <strong id="sumAdmBos">0</strong></span>
+                    <span class="status-pill status-dolu">Dolu: <strong id="sumAdmDolu">0</strong></span>
+                    <span class="status-pill status-temizlikte">Temizlikte: <strong id="sumAdmTemizlik">0</strong></span>
+                    <span class="status-pill status-bakimda">Bakımda: <strong id="sumAdmBakim">0</strong></span>
+                </div>
+
+                <div class="two-col" style="margin-bottom:1.5rem;">
+                    <div class="card">
+                        <div class="section-header" style="margin-bottom:0.6rem;">
+                            <h3>📈 Aylık Gelir Grafiği (₺)</h3>
+                            <span class="badge" id="gelirGrafikYilBadge">2026</span>
+                        </div>
+                        <div style="position:relative;height:240px;">
+                            <canvas id="gelirChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="section-header" style="margin-bottom:0.6rem;">
+                            <h3>📊 Aylık Doluluk Oranı (%)</h3>
+                            <span class="badge" id="dolulukGrafikYilBadge">2026</span>
+                        </div>
+                        <div style="position:relative;height:240px;">
+                            <canvas id="dolulukChart"></canvas>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="two-col">
@@ -135,28 +184,70 @@
                                  <option value="4">4 - Aile Odası</option>
                                  <option value="5">5 - Engelli Odası</option>
                              </select>
-                             <label style="font-size:0.82rem;color:#475569;margin-top:0.4rem;">Oda Görselleri (Sınırsız)</label>
+                             <label style="font-size:0.82rem;color:#475569;margin-top:0.4rem;">Oda Görselleri</label>
                             <input type="file" id="oGorseller" accept="image/*" multiple>
                             
                             <button type="submit" class="btn-gold">Oda Oluştur</button>
                         </form>
                         <hr>
-                        <h3>Odaya Görsel Yükle (Sınırsız)</h3>
+                        <h3>Odaya Görsel Yükle &amp; Yönet</h3>
                         <form onsubmit="gorselYukle(event)" class="stack-form" style="margin-top:0.6rem;">
                             <label>Hedef Oda</label>
-                            <select id="gorselOdaSec"></select>
-                            <label>Görsel Dosyaları (JPG, PNG, WEBP, GIF — Sınır Yok)</label>
+                            <select id="gorselOdaSec" onchange="odaGorselleriniYukle()"></select>
+                            <label>Görsel Dosyaları</label>
                             <input type="file" id="gorselDosya" accept="image/*" multiple required>
                             <button type="submit" class="btn-primary">Görselleri Yükle</button>
                         </form>
+                        <div style="margin-top:0.85rem;">
+                            <small style="color:#475569;font-weight:600;display:block;margin-bottom:0.35rem;">Seçili Odanın Mevcut Görselleri</small>
+                            <div id="odaGorselListesi" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;"></div>
+                        </div>
                     </div>
 
                     <div class="card">
-                        <h3>Oda Durum & Özellik Yönetimi</h3>
+                        <h3>Oda Durum &amp; Özellik Yönetimi</h3>
                         <div class="table-wrap max-h">
                             <table>
-                                <thead><tr><th>Oda</th><th>Tip</th><th>Durum</th><th>Durum Değiştir</th><th>Sil</th></tr></thead>
+                                <thead><tr><th>Oda</th><th>Tip</th><th>Durum</th><th>Durum Değiştir</th><th>İşlem</th></tr></thead>
                                 <tbody id="admOdaBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="two-col" style="margin-top:1.25rem;">
+                    <div class="card">
+                        <h3>💰 Oda Tipi Taban Fiyatları</h3>
+                        <p class="subtitle" style="margin-bottom:0.75rem;">Her oda tipinin varsayılan gecelik fiyatını ve kapasitesini güncelleyebilirsiniz.</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Oda Tipi</th><th>Kapasite</th><th>Taban Fiyat (₺)</th><th>Kaydet</th></tr></thead>
+                                <tbody id="admOdaTipleriBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>📆 Sezon Fiyatları Yönetimi</h3>
+                        <form onsubmit="sezonEkle(event)" class="stack-form" style="margin:0.6rem 0 1rem;">
+                            <select id="sezonOdaTipi" required></select>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                                <div>
+                                    <label>Başlangıç</label>
+                                    <input type="date" id="sezonBas" required>
+                                </div>
+                                <div>
+                                    <label>Bitiş</label>
+                                    <input type="date" id="sezonBit" required>
+                                </div>
+                            </div>
+                            <input type="number" id="sezonFiyat" min="1" step="0.01" placeholder="Gecelik Sezon Fiyatı (₺)" required>
+                            <button type="submit" class="btn-gold">Sezon Fiyatı Ekle</button>
+                        </form>
+                        <div class="table-wrap max-h">
+                            <table>
+                                <thead><tr><th>Oda Tipi</th><th>Başlangıç</th><th>Bitiş</th><th>Fiyat</th><th>Sil</th></tr></thead>
+                                <tbody id="admSezonBody"></tbody>
                             </table>
                         </div>
                     </div>
@@ -169,9 +260,34 @@
                     <div class="section-header">
                         <div>
                             <h3>Tüm Rezervasyonlar</h3>
-                            <p class="subtitle">Rezervasyonları onaylayabilir veya iptal edebilirsiniz. Check-in / Check-out işlemleri yalnızca Resepsiyon ekranından yapılır.</p>
+                            <p class="subtitle">Rezervasyonları arayabilir, detaylarını inceleyebilir, onaylayabilir veya iptal edebilirsiniz. Check-in / Check-out işlemleri Resepsiyon / Gözetim panelinden yapılır.</p>
                         </div>
                         <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="rezListesiYukle()">Yenile</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.65rem;margin-bottom:1rem;align-items:end;">
+                        <div>
+                            <label style="display:block;font-size:0.78rem;color:#475569;margin-bottom:3px;">Misafir / Oda / Rez No</label>
+                            <input type="text" id="admRezAra" placeholder="Örn: Zehra, 201, 15" onkeydown="if(event.key==='Enter') rezListesiYukle()" style="width:100%;padding:0.5rem;border:1px solid #cbd5e1;border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:0.78rem;color:#475569;margin-bottom:3px;">Tarih Filtresi</label>
+                            <input type="date" id="admRezTarih" onchange="rezListesiYukle()" style="width:100%;padding:0.5rem;border:1px solid #cbd5e1;border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:0.78rem;color:#475569;margin-bottom:3px;">Durum</label>
+                            <select id="admRezDurum" onchange="rezListesiYukle()" style="width:100%;padding:0.5rem;border:1px solid #cbd5e1;border-radius:6px;">
+                                <option value="ALL">Tüm Durumlar</option>
+                                <option value="beklemede">Beklemede</option>
+                                <option value="onayli">Onaylı</option>
+                                <option value="aktif">Aktif</option>
+                                <option value="tamamlandi">Tamamlandı</option>
+                                <option value="iptal">İptal</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button class="btn-primary" style="flex:1;" onclick="rezListesiYukle()">Ara</button>
+                            <button class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="admRezFiltreTemizle()">Temizle</button>
+                        </div>
                     </div>
                     <div class="table-wrap">
                         <table>
@@ -211,7 +327,7 @@
                         <hr>
                         <h3>Resepsiyon / Yönetici Giriş Hesabı Oluştur</h3>
                         <form onsubmit="yetkiliHesapOlustur(event)" class="stack-form" style="margin-top:0.6rem;">
-                            <label>Mevcut Personel Seç (Mükerrer Kayıt Oluşmaz)</label>
+                            <label>Mevcut Personel Seç</label>
                             <select id="yKulPersonelSec" onchange="yetkiliPersonelSecimDegisti()">
                                 <option value="">-- Yeni Personel Olarak Oluştur --</option>
                             </select>
@@ -220,7 +336,7 @@
                                 <input type="text" id="yKulSoyad" placeholder="Personel Soyadı (örn: Demir)">
                             </div>
                             <input type="text" id="yKulAd" placeholder="Giriş Kullanıcı Adı (örn: serdar_duman)" required>
-                            <input type="password" id="yKulSifre" placeholder="Şifre (en az 4 karakter)" minlength="4" required>
+                            <input type="password" id="yKulSifre" placeholder="Şifre (en az 4 karakter)" minlength="4" maxlength="72" required>
                             <select id="yKulRol">
                                 <option value="resepsiyon">Resepsiyon</option>
                                 <option value="yonetici">Yönetici</option>
@@ -230,7 +346,7 @@
                     </div>
 
                     <div class="card">
-                        <h3>Personel Kadrosu (Pasif Yapma Korumalı)</h3>
+                        <h3>Personel Kadrosu</h3>
                         <div class="table-wrap max-h">
                             <table>
                                 <thead><tr><th>Ad Soyad</th><th>Görev</th><th>Vardiya</th><th>Maaş</th><th>Durum</th><th>İşlem</th></tr></thead>
@@ -314,7 +430,7 @@
                             <label>Temizlik Personeli</label>
                             <select id="tPersId" required></select>
                             <label>Not</label>
-                            <input type="text" id="tNot" placeholder="Temizlik notu (opsiyonel)">
+                            <input type="text" id="tNot" placeholder="Temizlik notu">
                             <button type="submit" class="btn-primary">Temizlik Görevi Ata</button>
                         </form>
                         <hr>
@@ -333,6 +449,13 @@
                     </div>
                     <div class="card">
                         <h3>Minibar &amp; Otel Stok Takibi</h3>
+                        <form onsubmit="stokEkle(event)" class="stock-add-form">
+                            <input type="text" id="stUrunAdi" placeholder="Yeni ürün adı" required style="padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;">
+                            <input type="text" id="stKategori" placeholder="Kategori (Minibar)" required style="padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;">
+                            <input type="number" id="stMiktar" min="0" value="20" placeholder="Miktar" required style="padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;">
+                            <input type="number" id="stEsik" min="0" value="10" placeholder="Eşik" required style="padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;">
+                            <button type="submit" class="btn-sm btn-ok" style="padding:0.5rem 0.75rem;">+ Ekle</button>
+                        </form>
                         <div class="table-wrap max-h">
                             <table>
                                 <thead><tr><th>Ürün</th><th>Kategori</th><th>Mevcut</th><th>Kritik Eşik</th><th>Güncelle</th></tr></thead>
@@ -395,6 +518,16 @@
             </section>
 
         </main>
+    </div>
+
+    <div id="admModal" class="modal hidden" onclick="if(event.target===this) admModalKapat()" role="dialog" aria-modal="true">
+        <div class="modal-box" style="max-width:680px;max-height:88vh;overflow-y:auto;">
+            <div class="modal-header">
+                <h3 id="admModalBaslik">İşlem</h3>
+                <button type="button" class="close-btn" onclick="admModalKapat()" aria-label="Kapat">✕</button>
+            </div>
+            <div id="admModalIcerik"></div>
+        </div>
     </div>
 
     <script src="/js/admin.js"></script>
