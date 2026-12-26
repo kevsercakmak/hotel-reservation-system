@@ -44,20 +44,28 @@ public class GelismisOtelDenetleyici {
             @RequestParam(required = false) String kuponKodu) {
 
         List<Object[]> odaRows = entityManager.createNativeQuery(
-                "SELECT t.temel_fiyat, o.oda_tipi_id FROM oda o JOIN odatipi t ON o.oda_tipi_id = t.id WHERE o.id = :id")
+                "SELECT t.temel_fiyat, o.oda_tipi_id, o.kat, COALESCE(o.manzara, '') FROM oda o JOIN odatipi t ON o.oda_tipi_id = t.id WHERE o.id = :id")
                 .setParameter("id", odaId)
                 .getResultList();
         if (odaRows.isEmpty()) throw new NoSuchElementException("Oda bulunamadı.");
 
         BigDecimal bazFiyat = new BigDecimal(odaRows.get(0)[0].toString());
         Long odaTipiId = ((Number) odaRows.get(0)[1]).longValue();
+        Integer kat = odaRows.get(0)[2] != null ? ((Number) odaRows.get(0)[2]).intValue() : 1;
+        String manzara = odaRows.get(0)[3] != null ? odaRows.get(0)[3].toString() : "";
         LocalDate d1 = LocalDate.parse(giris);
         LocalDate d2 = LocalDate.parse(cikis);
 
-        FiyatlamaServisi.FiyatSonucu sonuc = fiyatlamaService.hesapla(odaTipiId, bazFiyat, d1, d2, kuponKodu);
+        FiyatlamaServisi.FiyatSonucu sonuc = fiyatlamaService.hesapla(odaTipiId, bazFiyat, kat, manzara, d1, d2, kuponKodu);
+        BigDecimal katFarki = FiyatlamaServisi.katFarkiHesapla(kat);
+        BigDecimal manzaraFarki = FiyatlamaServisi.manzaraFarkiHesapla(manzara);
+        BigDecimal gecelikFiyat = FiyatlamaServisi.odaGecelikFiyatHesapla(bazFiyat, kat, manzara);
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("bazFiyat", sonuc.bazFiyat());
+        resp.put("katFarki", katFarki);
+        resp.put("manzaraFarki", manzaraFarki);
+        resp.put("gecelikFiyat", gecelikFiyat);
         resp.put("geceSayisi", sonuc.geceSayisi());
         resp.put("hamToplam", sonuc.hamToplam());
         resp.put("indirimOrani", sonuc.indirimOrani());

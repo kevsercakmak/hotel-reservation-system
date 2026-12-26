@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/odalar")
@@ -26,6 +27,11 @@ public class OdaDenetleyici {
     @GetMapping("/tipler")
     public ResponseEntity<List<OdaTipi>> tumOdaTipleri() {
         return ResponseEntity.ok(odaService.tumOdaTipleri());
+    }
+
+    @GetMapping("/fiyat-politikasi")
+    public ResponseEntity<Map<String, Object>> fiyatPolitikasi() {
+        return ResponseEntity.ok(odaService.fiyatPolitikasiGetir());
     }
 
     @GetMapping("/musait")

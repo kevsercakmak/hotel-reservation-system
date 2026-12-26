@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -26,6 +27,13 @@ public class OdemeServisi {
     public Odeme odemeAl(Long konaklamaId, BigDecimal tutar, String odemeTuru) {
         Konaklama konaklama = konaklamaRepository.findById(konaklamaId)
                 .orElseThrow(() -> new IllegalArgumentException("Konaklama bulunamadı: " + konaklamaId));
+
+        if (konaklama.getRezervasyon() != null && konaklama.getRezervasyon().getGirisTarihi() != null) {
+            LocalDate girisTarihi = konaklama.getRezervasyon().getGirisTarihi();
+            if (LocalDate.now().isBefore(girisTarihi)) {
+                throw new IllegalStateException("Otelde / kapıda ödeme giriş tarihinden (" + girisTarihi + ") önce yapılamaz. Yalnızca otele giriş tarihinde ödeme alınabilir.");
+            }
+        }
 
         if (tutar == null || tutar.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Ödeme tutarı 0'dan büyük olmalıdır.");

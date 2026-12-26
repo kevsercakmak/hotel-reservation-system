@@ -1,9 +1,12 @@
 package com.hotel.reservation.controller;
 
+import com.hotel.reservation.service.FiyatlamaServisi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,7 +48,17 @@ public class OdaDetayDenetleyici {
         sonuc.put("manzara", r[6]);
         sonuc.put("aciklama", r[7]);
         sonuc.put("tipAdi", r[8]);
-        sonuc.put("temelFiyat", r[9]);
+        Integer katNum = r[2] != null ? ((Number) r[2]).intValue() : 1;
+        String manzaraStr = r[6] != null ? r[6].toString() : "";
+        BigDecimal temelFiyat = r[9] != null ? new BigDecimal(r[9].toString()) : BigDecimal.ZERO;
+        BigDecimal katFarki = FiyatlamaServisi.katFarkiHesapla(katNum);
+        BigDecimal manzaraFarki = FiyatlamaServisi.manzaraFarkiHesapla(manzaraStr);
+        BigDecimal guncelFiyat = FiyatlamaServisi.odaGecelikFiyatHesapla(temelFiyat, katNum, manzaraStr);
+
+        sonuc.put("temelFiyat", temelFiyat);
+        sonuc.put("katFarki", katFarki);
+        sonuc.put("manzaraFarki", manzaraFarki);
+        sonuc.put("guncelFiyat", guncelFiyat);
         sonuc.put("kapasite", r[10]);
 
         // 1. Kategorili Görseller

@@ -1,6 +1,20 @@
-let token = localStorage.getItem("guest_jwt_token") || "";
-let currentUser = localStorage.getItem("guest_jwt_user") || "";
-let misafirId = localStorage.getItem("guest_misafir_id") || "";
+const adminGozetimToken = localStorage.getItem("admin_jwt_token") || "";
+const adminGozetimRole = localStorage.getItem("admin_jwt_role") || "";
+const adminGozetimUser = localStorage.getItem("admin_jwt_user") || "admin";
+const adminMusteriModu = Boolean(
+    adminGozetimToken &&
+    adminGozetimRole.toLowerCase().includes("yonetici") &&
+    sessionStorage.getItem("admin_musteri_gozetim") === "1"
+);
+
+let token = adminMusteriModu ? "" : (localStorage.getItem("guest_jwt_token") || "");
+let currentUser = adminMusteriModu ? "" : (localStorage.getItem("guest_jwt_user") || "");
+let misafirId = adminMusteriModu ? "" : (localStorage.getItem("guest_misafir_id") || "");
+
+function adminPanelineDon() {
+    try { sessionStorage.removeItem("admin_musteri_gozetim"); } catch (e) {}
+    window.location.href = "/admin";
+}
 
 let odaData = null;
 let aktifGorseller = [];
@@ -46,7 +60,13 @@ function tarihleriDogrula(giris, cikis, uyariGoster = true) {
 document.addEventListener("DOMContentLoaded", () => {
     const authBox = document.getElementById("authStatus");
     if (authBox) {
-        if (token) {
+        if (adminMusteriModu) {
+            authBox.innerHTML = `
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span style="color:#d4af37;font-size:0.86rem;">${escapeHtml(adminGozetimUser)} (Önizleme)</span>
+                    <button class="btn-gold" style="padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="adminPanelineDon()">← Yönetici Paneline Dön</button>
+                </div>`;
+        } else if (token) {
             authBox.innerHTML = `
                 <div style="display:flex;align-items:center;gap:0.75rem;">
                     <span style="color:#d4af37;font-size:0.88rem;">● ${escapeHtml(currentUser)}</span>
@@ -107,17 +127,17 @@ function odemeYontemiDegisti() {
 
     if (!baslikEl || !metinEl) return;
     if (yontem === "kapida_odeme") {
-        baslikEl.textContent = "🏨 Otelde / Kapıda Ödeme";
-        metinEl.textContent = "Rezervasyonunuz onaylanır; ödemenizi otele giriş (check-in) sırasında nakit veya kart ile yapabilirsiniz.";
+        baslikEl.textContent = "Otelde / Kapıda Ödeme";
+        metinEl.textContent = "Rezervasyonunuz onaylanır; ödemenizi yalnızca otele giriş tarihinde resepsiyonda nakit veya kart ile yapabilirsiniz. Giriş tarihinden önce ödeme alınmaz.";
     } else if (yontem === "havale") {
-        baslikEl.textContent = "🏦 Banka Havalesi / EFT";
+        baslikEl.textContent = "Banka Havalesi / EFT";
         metinEl.textContent = "Ödemenizi banka havalesi / EFT ile gerçekleştirebilirsiniz. Transfer açıklamasına rezervasyon numaranızı yazınız.";
     } else if (yontem === "kapora_30") {
         const kaporaTutar = (sonHesaplananToplam * 0.30).toFixed(2);
-        baslikEl.textContent = "💳 %30 Kapora (Kart ile Ödeme)";
+        baslikEl.textContent = "%30 Kapora (Kart ile Ödeme)";
         metinEl.textContent = `Toplam tutarın %30'u (${kaporaTutar} ₺) kartınızdan tahsil edilir; kalan %70'i otelde ödenir.`;
     } else {
-        baslikEl.textContent = "💳 Kredi / Banka Kartı";
+        baslikEl.textContent = "Kredi / Banka Kartı";
         metinEl.textContent = "Ödemenizi kredi veya banka kartınızla güvenle tamamlayabilirsiniz.";
     }
 }
@@ -174,7 +194,11 @@ async function odaDetayYukle(id) {
         document.title = `Oda ${odaData.odaNumarasi} (${odaData.tipAdi}) | Grand Aurelia`;
         document.getElementById("odaBaslik").textContent = `Oda ${odaData.odaNumarasi} — ${odaData.tipAdi}`;
         document.getElementById("odaAltBaslik").textContent = `${odaData.kat}. Kat • ${odaData.manzara} • ${odaData.metrekare} m²`;
-        document.getElementById("gecelikFiyatYazi").innerHTML = `${escapeHtml(odaData.temelFiyat)} ₺ <small style="font-size:0.8rem;font-weight:400;">/ gece</small>`;
+        const gercekGecelik = Number(odaData.guncelFiyat ?? odaData.temelFiyat ?? 0);
+        const katFarki = Number(odaData.katFarki ?? 0);
+        const manzaraFarki = Number(odaData.manzaraFarki ?? 0);
+        document.getElementById("gecelikFiyatYazi").innerHTML = `${gercekGecelik.toFixed(0)} ₺ <small style="font-size:0.8rem;font-weight:400;">/ gece</small>` +
+            `<div style="font-size:0.74rem;font-weight:400;color:var(--muted);margin-top:2px;">Taban ${Number(odaData.temelFiyat ?? 0).toFixed(0)} ₺ + Kat Farkı ${katFarki.toFixed(0)} ₺ + Cephe Farkı ${manzaraFarki.toFixed(0)} ₺</div>`;
         document.getElementById("odaAciklama").textContent = odaData.aciklama || "Modern tasarımlı, konforlu ve ferah otel odası.";
 
         const kisiInput = document.getElementById("detayKisi");
@@ -212,7 +236,7 @@ async function odaDetayYukle(id) {
         `;
 
         document.getElementById("odaOlanakListesi").innerHTML = (odaData.olanaklar || []).map(ol =>
-            `<span class="amenity-tag" style="font-size:0.84rem;padding:0.35rem 0.75rem;">${escapeHtml(ol.ikon)} ${escapeHtml(ol.ad)}</span>`
+            `<span class="amenity-tag" style="font-size:0.84rem;padding:0.35rem 0.75rem;">${escapeHtml(ol.ad)}</span>`
         ).join("");
 
         aktifGorseller = odaData.gorseller || [];
@@ -264,7 +288,7 @@ function galeriRender() {
     anaImg.src = secili.url;
     if (kutu) kutu.style.cursor = "zoom-in";
     etiket.classList.remove("hidden");
-    etiket.textContent = `Fotoğraf ${aktifIndex + 1} / ${aktifGorseller.length} — Büyütmek için tıklayın 🔍`;
+    etiket.textContent = `Fotoğraf ${aktifIndex + 1} / ${aktifGorseller.length} — Büyütmek için tıklayın`;
 
     const coklu = aktifGorseller.length > 1;
     if (prevBtn) prevBtn.classList.toggle("hidden", !coklu);
@@ -442,7 +466,7 @@ async function tutarHesapla() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Fiyat hesaplanamadı.");
 
-        const hamOda = Number(data.hamToplam ?? (gece * odaData.temelFiyat));
+        const hamOda = Number(data.hamToplam ?? (gece * Number(odaData.guncelFiyat ?? odaData.temelFiyat ?? 0)));
         const indirimTutari = Number(data.indirimTutari ?? 0);
         const dinamikOda = Number(data.dinamikToplam ?? hamOda);
         sonHesaplananToplam = Number((dinamikOda + ekTutar).toFixed(2));
@@ -455,7 +479,7 @@ async function tutarHesapla() {
         `;
         odemeYontemiDegisti();
     } catch (err) {
-        const hamOda = gece * Number(odaData.temelFiyat || 0);
+        const hamOda = gece * Number(odaData.guncelFiyat ?? odaData.temelFiyat ?? 0);
         sonHesaplananToplam = Number((hamOda + ekTutar).toFixed(2));
         kutu.innerHTML = `
             <strong>Konaklama (${gece} Gece):</strong> ${hamOda.toFixed(2)} ₺<br>
@@ -468,6 +492,10 @@ async function tutarHesapla() {
 
 async function detaydanRezerveEt(e) {
     e.preventDefault();
+    if (adminMusteriModu) {
+        showToast("Yönetici önizleme modundasınız; bu ekran yalnızca müşteri görünümünü incelemek içindir.", true);
+        return;
+    }
     if (!token) {
         showToast("Rezervasyon yapmak için ana sayfadan giriş yapmalısınız.", true);
         setTimeout(() => window.location.href = "/", 1400);

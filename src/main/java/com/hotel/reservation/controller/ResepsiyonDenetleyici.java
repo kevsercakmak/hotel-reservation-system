@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class ResepsiyonDenetleyici {
 
     private static final Set<String> GECERLI_ODA_DURUMLARI = Set.of("bos", "dolu", "temizlikte", "bakimda");
-    private static final Set<String> GECERLI_ODEME_TURLERI = Set.of("nakit", "kart", "havale", "eft");
+    private static final Set<String> GECERLI_ODEME_TURLERI = Set.of("nakit", "kart");
     private static final Set<String> GECERLI_REZ_DURUMLARI = Set.of("beklemede", "onayli", "iptal");
 
     private final JdbcTemplate jdbc;
@@ -57,20 +57,54 @@ public class ResepsiyonDenetleyici {
         return jdbc.queryForList("SELECT * FROM vw_bugun_giris_cikis");
     }
 
-    // 2. Aktif Konaklayanlar + Borç Özeti
+    // 2. Aktif Konaklayanlar + İşlemi Yapan Personel + Gerçek Giriş Zamanı
     @GetMapping("/aktif-konaklamalar")
     public List<Map<String, Object>> aktifKonaklamalar() {
         return jdbc.queryForList("""
             SELECT k.id AS konaklama_id, r.id AS rezervasyon_id,
-                   m.ad || ' ' || m.soyad AS misafir_ad,
+                   TRIM(m.ad || ' ' || COALESCE(m.soyad, '')) AS misafir_ad,
                    o.oda_numarasi, o.durum AS oda_durumu,
-                   r.giris_tarihi, r.cikis_tarihi, r.kisi_sayisi
+                   TO_CHAR(r.giris_tarihi, 'YYYY-MM-DD') AS giris_tarihi,
+                   TO_CHAR(r.cikis_tarihi, 'YYYY-MM-DD') AS cikis_tarihi,
+                   r.kisi_sayisi,
+                   TO_CHAR(k.gercek_giris, 'YYYY-MM-DD HH24:MI') AS gercek_giris,
+                   COALESCE(NULLIF(TRIM(pg.ad || ' ' || COALESCE(pg.soyad, '')), ''), '-') AS giris_personel
             FROM konaklama k
             JOIN rezervasyon r ON r.id = k.rezervasyon_id
             JOIN misafir m ON m.id = r.misafir_id
             JOIN oda o ON o.id = r.oda_id
+            LEFT JOIN personel pg ON pg.id = k.giris_yapan_personel_id
             WHERE k.gercek_cikis IS NULL
             ORDER BY r.cikis_tarihi ASC
+        """);
+    }
+
+    // 2b. Tamamlanan Konaklamalar & Ödeme Geçmişi (Konaklama personeli + Ödeme türü/tutar/tarih)
+    @GetMapping("/tamamlanan-konaklamalar")
+    public List<Map<String, Object>> tamamlananKonaklamalar() {
+        return jdbc.queryForList("""
+            SELECT k.id AS konaklama_id, r.id AS rezervasyon_id,
+                   TRIM(m.ad || ' ' || COALESCE(m.soyad, '')) AS misafir_ad,
+                   o.oda_numarasi,
+                   TO_CHAR(k.gercek_giris, 'YYYY-MM-DD HH24:MI') AS gercek_giris,
+                   TO_CHAR(k.gercek_cikis, 'YYYY-MM-DD HH24:MI') AS gercek_cikis,
+                   COALESCE(NULLIF(TRIM(pg.ad || ' ' || COALESCE(pg.soyad, '')), ''), '-') AS giris_personel,
+                   COALESCE(NULLIF(TRIM(pc.ad || ' ' || COALESCE(pc.soyad, '')), ''), '-') AS cikis_personel,
+                   STRING_AGG(DISTINCT od.odeme_turu, ', ') AS odeme_turu,
+                   SUM(od.tutar) AS odeme_tutari,
+                   TO_CHAR(MAX(od.tarih), 'YYYY-MM-DD HH24:MI') AS odeme_tarihi
+            FROM konaklama k
+            JOIN rezervasyon r ON r.id = k.rezervasyon_id
+            JOIN misafir m ON m.id = r.misafir_id
+            JOIN oda o ON o.id = r.oda_id
+            LEFT JOIN personel pg ON pg.id = k.giris_yapan_personel_id
+            LEFT JOIN personel pc ON pc.id = k.cikis_yapan_personel_id
+            LEFT JOIN odeme od ON od.konaklama_id = k.id
+            WHERE k.gercek_cikis IS NOT NULL
+            GROUP BY k.id, r.id, m.ad, m.soyad, o.oda_numarasi, k.gercek_giris, k.gercek_cikis,
+                     pg.ad, pg.soyad, pc.ad, pc.soyad
+            ORDER BY k.gercek_cikis DESC
+            LIMIT 25
         """);
     }
 
@@ -189,22 +223,107 @@ public class ResepsiyonDenetleyici {
         return Map.of("mesaj", "Ek hizmet başarıyla eklendi.");
     }
 
-    // 6. Toplam Borç Hesaplama (Stored Procedure çağrısı)
+    // 6. Toplam Borç Hesaplama (Stored Procedure + girişte alınan odeme kaydını düşerek)
     @GetMapping("/konaklama-tutar/{konaklamaId}")
     public Map<String, Object> konaklamaTutar(@PathVariable int konaklamaId) {
         Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM konaklama WHERE id = ?", Integer.class, konaklamaId);
         if (exists == null || exists == 0) {
             throw new IllegalArgumentException("Konaklama bulunamadı: #" + konaklamaId);
         }
-        return jdbc.queryForMap("SELECT * FROM sp_konaklama_tutari_hesapla(?)", konaklamaId);
+        Map<String, Object> sonuc = new LinkedHashMap<>(
+                jdbc.queryForMap("SELECT * FROM sp_konaklama_tutari_hesapla(?)", konaklamaId));
+        BigDecimal girisOdeme = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(tutar), 0) FROM odeme WHERE konaklama_id = ?", BigDecimal.class, konaklamaId);
+        if (girisOdeme == null) girisOdeme = BigDecimal.ZERO;
+        BigDecimal genelToplam = toBigDecimal(sonuc.get("p_genel_toplam")).subtract(girisOdeme);
+        if (genelToplam.compareTo(BigDecimal.ZERO) < 0) genelToplam = BigDecimal.ZERO;
+        sonuc.put("p_giris_odeme", girisOdeme);
+        sonuc.put("p_genel_toplam", genelToplam);
+        return sonuc;
     }
 
-    // 7. Check-in (Oda 'bos' doğrulamalı; trigger odayı otomatik 'dolu', rezervasyonu 'aktif' yapar)
+    // 6b. Check-in & Giriş Ödemesi Öncesi Bilgi Sorgulama
+    @GetMapping("/check-in-bilgi/{rezervasyonId}")
+    public Map<String, Object> checkInBilgi(@PathVariable int rezervasyonId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            SELECT r.id, r.durum,
+                   TO_CHAR(r.giris_tarihi, 'YYYY-MM-DD') AS giris_tarihi,
+                   TO_CHAR(r.cikis_tarihi, 'YYYY-MM-DD') AS cikis_tarihi,
+                   r.kisi_sayisi, COALESCE(r.toplam_tutar, 0) AS toplam_tutar,
+                   TRIM(m.ad || ' ' || COALESCE(m.soyad, '')) AS misafir_adi,
+                   o.oda_numarasi, o.durum AS oda_durumu,
+                   COALESCE((SELECT SUM(od.tutar) FROM odemeler od WHERE od.rezervasyon_id = r.id AND od.durum = 'odendi'), 0) AS on_odenen
+            FROM rezervasyon r
+            JOIN misafir m ON m.id = r.misafir_id
+            JOIN oda o ON o.id = r.oda_id
+            WHERE r.id = ?
+        """, rezervasyonId);
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("Rezervasyon bulunamadı: #" + rezervasyonId);
+        }
+        Map<String, Object> r = rows.get(0);
+        String durum = String.valueOf(r.get("durum"));
+        String odaDurumu = String.valueOf(r.get("oda_durumu"));
+        String odaNo = String.valueOf(r.get("oda_numarasi"));
+        LocalDate girisTarihi = LocalDate.parse(String.valueOf(r.get("giris_tarihi")));
+        LocalDate bugun = LocalDate.now();
+        BigDecimal toplamTutar = toBigDecimal(r.get("toplam_tutar"));
+        BigDecimal onOdenen = toBigDecimal(r.get("on_odenen"));
+        BigDecimal kalanTutar = toplamTutar.subtract(onOdenen);
+        if (kalanTutar.compareTo(BigDecimal.ZERO) < 0) kalanTutar = BigDecimal.ZERO;
+
+        Integer mevcutKonaklama = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM konaklama WHERE rezervasyon_id = ?", Integer.class, rezervasyonId);
+
+        boolean uygun = true;
+        String uyariMesaji = null;
+        if ("iptal".equalsIgnoreCase(durum) || "tamamlandi".equalsIgnoreCase(durum)) {
+            uygun = false;
+            uyariMesaji = "Bu rezervasyon durumu check-in için uygun değil: " + durum;
+        } else if (mevcutKonaklama != null && mevcutKonaklama > 0) {
+            uygun = false;
+            uyariMesaji = "Bu rezervasyon için zaten check-in yapılmış.";
+        } else if (!"bos".equalsIgnoreCase(odaDurumu)) {
+            uygun = false;
+            uyariMesaji = "Oda " + odaNo + " şu anda '" + odaDurumu + "' durumunda olduğu için check-in yapılamaz. Önce odayı 'bos' durumuna alın.";
+        } else if (bugun.isBefore(girisTarihi)) {
+            uygun = false;
+            uyariMesaji = "Otelde / kapıda ödeme ve check-in işlemi giriş tarihinden (" + girisTarihi + ") önce yapılamaz. Yalnızca otele giriş tarihinde ödeme alınabilir.";
+        } else if (kalanTutar.compareTo(BigDecimal.ZERO) > 0 && !bugun.equals(girisTarihi)) {
+            uygun = false;
+            uyariMesaji = "Kapıda / otelde ödeme yalnızca otele giriş tarihinde (" + girisTarihi + ") yapılabilir.";
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("rezervasyonId", rezervasyonId);
+        resp.put("misafirAdi", r.get("misafir_adi"));
+        resp.put("odaNumarasi", odaNo);
+        resp.put("odaDurumu", odaDurumu);
+        resp.put("durum", durum);
+        resp.put("girisTarihi", girisTarihi.toString());
+        resp.put("cikisTarihi", String.valueOf(r.get("cikis_tarihi")));
+        resp.put("kisiSayisi", r.get("kisi_sayisi"));
+        resp.put("rezervasyonTutari", toplamTutar);
+        resp.put("onOdenenTutar", onOdenen);
+        resp.put("kalanTutar", kalanTutar);
+        resp.put("bugun", bugun.toString());
+        resp.put("girisTarihiUygunMu", uygun);
+        resp.put("uyariMesaji", uyariMesaji);
+        return resp;
+    }
+
+    // 7. Check-in + Girişte Ödeme (TEK TRANSACTION; kapıda ödeme yalnızca giriş tarihinde alınır)
     @PostMapping("/check-in/{rezervasyonId}")
-    @Transactional
-    public Map<String, Object> checkIn(@PathVariable int rezervasyonId, Authentication auth) {
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> checkIn(
+            @PathVariable int rezervasyonId,
+            @RequestBody(required = false) Map<String, Object> body,
+            Authentication auth) {
         List<Map<String, Object>> rezList = jdbc.queryForList("""
-                SELECT r.id, r.durum, r.oda_id, o.oda_numarasi, o.durum AS oda_durumu
+                SELECT r.id, r.durum, r.misafir_id, r.oda_id,
+                       TO_CHAR(r.giris_tarihi, 'YYYY-MM-DD') AS giris_tarihi,
+                       COALESCE(r.toplam_tutar, 0) AS toplam_tutar,
+                       o.oda_numarasi, o.durum AS oda_durumu
                 FROM rezervasyon r
                 JOIN oda o ON o.id = r.oda_id
                 WHERE r.id = ?
@@ -213,12 +332,13 @@ public class ResepsiyonDenetleyici {
         if (rezList.isEmpty()) {
             throw new IllegalArgumentException("Rezervasyon bulunamadı: #" + rezervasyonId);
         }
-        String durum = String.valueOf(rezList.get(0).get("durum"));
+        Map<String, Object> rez = rezList.get(0);
+        String durum = String.valueOf(rez.get("durum"));
         if ("iptal".equalsIgnoreCase(durum) || "tamamlandi".equalsIgnoreCase(durum)) {
             throw new IllegalStateException("Bu rezervasyon durumu check-in için uygun değil: " + durum);
         }
-        String odaDurumu = rezList.get(0).get("oda_durumu") != null ? String.valueOf(rezList.get(0).get("oda_durumu")) : "bos";
-        String odaNo = rezList.get(0).get("oda_numarasi") != null ? String.valueOf(rezList.get(0).get("oda_numarasi")) : "";
+        String odaDurumu = rez.get("oda_durumu") != null ? String.valueOf(rez.get("oda_durumu")) : "bos";
+        String odaNo = rez.get("oda_numarasi") != null ? String.valueOf(rez.get("oda_numarasi")) : "";
         if (!"bos".equalsIgnoreCase(odaDurumu)) {
             throw new IllegalStateException("Oda " + odaNo + " şu anda '" + odaDurumu + "' durumunda olduğu için check-in yapılamaz. Önce odayı 'bos' durumuna alın.");
         }
@@ -229,41 +349,104 @@ public class ResepsiyonDenetleyici {
             throw new IllegalStateException("Bu rezervasyon için zaten check-in yapılmış.");
         }
 
+        LocalDate girisTarihi = LocalDate.parse(String.valueOf(rez.get("giris_tarihi")));
+        LocalDate bugun = LocalDate.now();
+        if (bugun.isBefore(girisTarihi)) {
+            throw new IllegalStateException("Otelde / kapıda ödeme ve check-in işlemi giriş tarihinden (" + girisTarihi + ") önce yapılamaz. Yalnızca otele giriş tarihinde ödeme alınabilir.");
+        }
+
+        BigDecimal rezToplam = toBigDecimal(rez.get("toplam_tutar"));
+        BigDecimal onOdenen = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(tutar), 0) FROM odemeler WHERE rezervasyon_id = ? AND durum = 'odendi'",
+                BigDecimal.class, rezervasyonId);
+        if (onOdenen == null) onOdenen = BigDecimal.ZERO;
+        BigDecimal kalanTutar = rezToplam.subtract(onOdenen);
+        if (kalanTutar.compareTo(BigDecimal.ZERO) < 0) kalanTutar = BigDecimal.ZERO;
+
+        if (kalanTutar.compareTo(BigDecimal.ZERO) > 0 && !bugun.equals(girisTarihi)) {
+            throw new IllegalStateException("Kapıda / otelde ödeme yalnızca otele giriş tarihinde (" + girisTarihi + ") yapılabilir.");
+        }
+
         Integer personelId = resolvePersonelId(auth);
         if (personelId == null) {
             throw new IllegalStateException("Check-in için geçerli personel kaydı bulunamadı.");
         }
 
-        jdbc.update("""
+        Integer konaklamaId = jdbc.queryForObject("""
             INSERT INTO konaklama (rezervasyon_id, gercek_giris, giris_yapan_personel_id)
-            VALUES (?, CURRENT_TIMESTAMP, ?)
-        """, rezervasyonId, personelId);
+            VALUES (?, CURRENT_TIMESTAMP, ?) RETURNING id
+        """, Integer.class, rezervasyonId, personelId);
+
+        String odemeBilgiNotu = "";
+        if (kalanTutar.compareTo(BigDecimal.ZERO) > 0) {
+            String odemeTuru = (body != null && body.get("odemeTuru") != null)
+                    ? body.get("odemeTuru").toString().trim().toLowerCase(Locale.ENGLISH)
+                    : "";
+            if (!GECERLI_ODEME_TURLERI.contains(odemeTuru)) {
+                throw new IllegalArgumentException("Giriş ödemesi için geçerli bir ödeme türü seçin (nakit veya kart).");
+            }
+            BigDecimal alinanTutar = (body != null && body.get("tutar") != null && !body.get("tutar").toString().isBlank())
+                    ? new BigDecimal(body.get("tutar").toString())
+                    : kalanTutar;
+            if (alinanTutar.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Ödeme tutarı 0'dan büyük olmalıdır.");
+            }
+
+            jdbc.update("""
+                INSERT INTO odeme (konaklama_id, tutar, odeme_turu, tarih)
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            """, konaklamaId, alinanTutar, odemeTuru);
+
+            jdbc.update("UPDATE odemeler SET durum = 'odendi' WHERE rezervasyon_id = ? AND durum = 'bekliyor'", rezervasyonId);
+
+            List<Map<String, Object>> acikVardiya = jdbc.queryForList(
+                    "SELECT id FROM vardiya_kaydi WHERE durum = 'ACIK' ORDER BY id DESC LIMIT 1");
+            if (!acikVardiya.isEmpty()) {
+                int vardiyaId = ((Number) acikVardiya.get(0).get("id")).intValue();
+                if ("nakit".equals(odemeTuru)) {
+                    jdbc.update("UPDATE vardiya_kaydi SET nakit_toplam = COALESCE(nakit_toplam, 0) + ? WHERE id = ?", alinanTutar, vardiyaId);
+                } else if ("kart".equals(odemeTuru)) {
+                    jdbc.update("UPDATE vardiya_kaydi SET kart_toplam = COALESCE(kart_toplam, 0) + ? WHERE id = ?", alinanTutar, vardiyaId);
+                }
+            }
+
+            if (onOdenen.compareTo(BigDecimal.ZERO) == 0 && rez.get("misafir_id") != null) {
+                jdbc.update("UPDATE misafir SET sadakat_puani = COALESCE(sadakat_puani, 0) + 50 WHERE id = ?",
+                        ((Number) rez.get("misafir_id")).longValue());
+            }
+            odemeBilgiNotu = " Tahsil edilen ödeme: " + alinanTutar + " TL (" + odemeTuru + ").";
+        }
 
         jdbc.update("UPDATE rezervasyon SET durum = 'aktif' WHERE id = ?", rezervasyonId);
         String kim = resolveActor(auth);
         String islemTuru = isAdminOnly(auth) ? "ACIL_CHECK_IN" : "CHECK_IN";
-        auditKaydet(auth, islemTuru, "islem_yapan = " + kim + " | Rezervasyon #" + rezervasyonId + " check-in yapıldı.");
+        auditKaydet(auth, islemTuru, "islem_yapan = " + kim + " | Rezervasyon #" + rezervasyonId + " check-in yapıldı." + odemeBilgiNotu);
 
-        emailBildirimService.rezervasyonBildirimiGonder((long) rezervasyonId, "Check-in İşleminiz Tamamlandı", "Otelimize hoş geldiniz!");
-        return Map.of("mesaj", "Check-in tamamlandı, oda durumu güncellendi. (İşlem yapan: " + kim + ")");
+        emailBildirimService.rezervasyonBildirimiGonder(
+                (long) rezervasyonId, "Check-in İşleminiz Tamamlandı",
+                "Otelimize hoş geldiniz!" + odemeBilgiNotu);
+        return Map.of("mesaj", "Check-in tamamlandı, oda durumu güncellendi." + odemeBilgiNotu + " (İşlem yapan: " + kim + ")");
     }
 
-    // 8. Check-out + Ödeme (TEK TRANSACTION — Konaklama kapatılır -> Ödeme kaydedilir -> Oda 'temizlikte' yapılır; hata olursa ROLLBACK)
+    // 8. Check-out (Ödeme girişte alınır; burada yalnızca varsa konaklama içi ek harcama farkı tahsil edilir)
     @PostMapping("/check-out")
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> checkOut(@RequestBody Map<String, Object> body, Authentication auth) {
-        if (body.get("konaklamaId") == null || body.get("tutar") == null) {
-            throw new IllegalArgumentException("Konaklama ID ve tutar zorunludur.");
+        if (body.get("konaklamaId") == null) {
+            throw new IllegalArgumentException("Konaklama ID zorunludur.");
         }
         int konaklamaId = Integer.parseInt(body.get("konaklamaId").toString());
-        BigDecimal tutar = new BigDecimal(body.get("tutar").toString());
+        BigDecimal tutar = BigDecimal.ZERO;
+        if (body.get("tutar") != null && !body.get("tutar").toString().isBlank()) {
+            tutar = new BigDecimal(body.get("tutar").toString());
+        }
         String odemeTuru = body.getOrDefault("odemeTuru", "kart").toString().trim().toLowerCase(Locale.ENGLISH);
 
-        if (tutar.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Ödeme tutarı 0'dan büyük olmalıdır.");
+        if (tutar.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Ödeme tutarı negatif olamaz.");
         }
-        if (!GECERLI_ODEME_TURLERI.contains(odemeTuru)) {
-            throw new IllegalArgumentException("Geçersiz ödeme türü. İzin verilenler: nakit, kart, havale, eft.");
+        if (tutar.compareTo(BigDecimal.ZERO) > 0 && !GECERLI_ODEME_TURLERI.contains(odemeTuru)) {
+            throw new IllegalArgumentException("Geçersiz ödeme türü. İzin verilenler: nakit, kart.");
         }
 
         List<Map<String, Object>> konaklamaRows = jdbc.queryForList(
@@ -290,11 +473,24 @@ public class ResepsiyonDenetleyici {
             WHERE id = ?
         """, personelId, konaklamaId);
 
-        // 2) Ödemeyi kaydet (Hata olursa 1. adım dahil TÜM işlem ROLLBACK olur)
-        jdbc.update("""
-            INSERT INTO odeme (konaklama_id, tutar, odeme_turu, tarih)
-            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-        """, konaklamaId, tutar, odemeTuru);
+        // 2) Kalan ek harcama varsa ödemeyi kaydet (Hata olursa 1. adım dahil TÜM işlem ROLLBACK olur)
+        if (tutar.compareTo(BigDecimal.ZERO) > 0) {
+            jdbc.update("""
+                INSERT INTO odeme (konaklama_id, tutar, odeme_turu, tarih)
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            """, konaklamaId, tutar, odemeTuru);
+
+            List<Map<String, Object>> acikVardiya = jdbc.queryForList(
+                    "SELECT id FROM vardiya_kaydi WHERE durum = 'ACIK' ORDER BY id DESC LIMIT 1");
+            if (!acikVardiya.isEmpty()) {
+                int vardiyaId = ((Number) acikVardiya.get(0).get("id")).intValue();
+                if ("nakit".equals(odemeTuru)) {
+                    jdbc.update("UPDATE vardiya_kaydi SET nakit_toplam = COALESCE(nakit_toplam, 0) + ? WHERE id = ?", tutar, vardiyaId);
+                } else if ("kart".equals(odemeTuru)) {
+                    jdbc.update("UPDATE vardiya_kaydi SET kart_toplam = COALESCE(kart_toplam, 0) + ? WHERE id = ?", tutar, vardiyaId);
+                }
+            }
+        }
 
         // 3) Oda durumunu 'temizlikte' ve rezervasyonu 'tamamlandi' yap
         if (!konaklamaBilgi.isEmpty()) {
@@ -304,37 +500,30 @@ public class ResepsiyonDenetleyici {
             jdbc.update("UPDATE rezervasyon SET durum = 'tamamlandi' WHERE id = ?", rezId);
         }
 
-        // 4) Açık vardiya varsa kasa toplamını güncelle
-        List<Map<String, Object>> acikVardiya = jdbc.queryForList(
-                "SELECT id FROM vardiya_kaydi WHERE durum = 'ACIK' ORDER BY id DESC LIMIT 1");
-        if (!acikVardiya.isEmpty()) {
-            int vardiyaId = ((Number) acikVardiya.get(0).get("id")).intValue();
-            if ("nakit".equals(odemeTuru)) {
-                jdbc.update("UPDATE vardiya_kaydi SET nakit_toplam = COALESCE(nakit_toplam, 0) + ? WHERE id = ?", tutar, vardiyaId);
-            } else if ("kart".equals(odemeTuru)) {
-                jdbc.update("UPDATE vardiya_kaydi SET kart_toplam = COALESCE(kart_toplam, 0) + ? WHERE id = ?", tutar, vardiyaId);
-            } else {
-                jdbc.update("UPDATE vardiya_kaydi SET havale_toplam = COALESCE(havale_toplam, 0) + ? WHERE id = ?", tutar, vardiyaId);
-            }
-        }
-
-        // 5) Denetim kaydı, otomatik temizlik personeli atama & müşteriye e-posta gönderimi
+        // 4) Denetim kaydı, otomatik temizlik personeli atama & müşteriye e-posta gönderimi
         String kim = resolveActor(auth);
         String islemTuru = isAdminOnly(auth) ? "ACIL_CHECK_OUT" : "CHECK_OUT";
+        String odemeLog = tutar.compareTo(BigDecimal.ZERO) > 0
+                ? " | ek ödeme: " + tutar + " TL (" + odemeTuru + ")"
+                : " | ödeme girişte tamamlandı";
         auditKaydet(auth, islemTuru,
-                "islem_yapan = " + kim + " | Konaklama #" + konaklamaId + " check-out & ödeme: " + tutar + " TL (" + odemeTuru + ")");
+                "islem_yapan = " + kim + " | Konaklama #" + konaklamaId + " check-out" + odemeLog);
 
         String atananPersonel = null;
         if (!konaklamaBilgi.isEmpty()) {
             Long rezId = ((Number) konaklamaBilgi.get(0).get("rezervasyon_id")).longValue();
             Long odaId = ((Number) konaklamaBilgi.get(0).get("oda_id")).longValue();
             atananPersonel = temizlikOtomasyonService.cikisSonrasiOtomatikPersonelAta(odaId, kim);
-            emailBildirimService.rezervasyonBildirimiGonder(
-                    rezId, "Check-out ve Ödeme İşleminiz Tamamlandı",
-                    "Ödenen tutar: " + tutar + " TL (" + odemeTuru + "). Bizi tercih ettiğiniz için teşekkür ederiz.");
+            String mailEk = tutar.compareTo(BigDecimal.ZERO) > 0
+                    ? "Çıkışta ödenen ek tutar: " + tutar + " TL (" + odemeTuru + "). Bizi tercih ettiğiniz için teşekkür ederiz."
+                    : "Bizi tercih ettiğiniz için teşekkür ederiz.";
+            emailBildirimService.rezervasyonBildirimiGonder(rezId, "Check-out İşleminiz Tamamlandı", mailEk);
         }
 
-        String mesaj = "Check-out ve ödeme başarıyla tamamlandı (İşlem yapan: " + kim + ")." +
+        String mesaj = (tutar.compareTo(BigDecimal.ZERO) > 0
+                ? "Check-out ve ek ödeme (" + tutar + " ₺) başarıyla tamamlandı"
+                : "Check-out başarıyla tamamlandı") +
+                " (İşlem yapan: " + kim + ")." +
                 (atananPersonel != null ? " Oda temizliği için " + atananPersonel + " otomatik atandı." : "");
         return Map.of("mesaj", mesaj);
     }
@@ -394,7 +583,9 @@ public class ResepsiyonDenetleyici {
 
         List<Map<String, Object>> konaklamalar = jdbc.queryForList("""
             SELECT r.id AS rezervasyon_id, o.oda_numarasi, ot.tip_adi AS oda_tipi,
-                   r.giris_tarihi, r.cikis_tarihi, r.kisi_sayisi,
+                   TO_CHAR(r.giris_tarihi, 'YYYY-MM-DD') AS giris_tarihi,
+                   TO_CHAR(r.cikis_tarihi, 'YYYY-MM-DD') AS cikis_tarihi,
+                   r.kisi_sayisi,
                    COALESCE(r.toplam_tutar, 0) AS toplam_tutar, r.durum,
                    k.id AS konaklama_id, k.gercek_giris, k.gercek_cikis
             FROM rezervasyon r
@@ -434,7 +625,7 @@ public class ResepsiyonDenetleyici {
             JOIN rezervasyon r ON r.id = o.rezervasyon_id
             WHERE r.misafir_id = ?
             UNION ALL
-            SELECT 'Resepsiyon Check-out' AS kaynak, k.rezervasyon_id, ('CHK-' || od.id) AS fatura_no,
+            SELECT 'Resepsiyon Ödeme' AS kaynak, k.rezervasyon_id, ('CHK-' || od.id) AS fatura_no,
                    od.odeme_turu AS yontem, 'odendi' AS durum,
                    od.tutar, TO_CHAR(od.tarih, 'YYYY-MM-DD HH24:MI') AS tarih
             FROM odeme od
@@ -490,9 +681,13 @@ public class ResepsiyonDenetleyici {
             @RequestParam(required = false, defaultValue = "") String tarih,
             @RequestParam(required = false, defaultValue = "") String oda) {
         StringBuilder sql = new StringBuilder("""
-            SELECT r.id, r.misafir_id, m.ad || ' ' || m.soyad AS misafir_adi,
-                   o.oda_numarasi, r.giris_tarihi, r.cikis_tarihi, r.kisi_sayisi,
-                   COALESCE(r.toplam_tutar, 0) AS toplam_tutar, r.durum
+            SELECT r.id, r.misafir_id, TRIM(m.ad || ' ' || COALESCE(m.soyad, '')) AS misafir_adi,
+                   o.oda_numarasi,
+                   TO_CHAR(r.giris_tarihi, 'YYYY-MM-DD') AS giris_tarihi,
+                   TO_CHAR(r.cikis_tarihi, 'YYYY-MM-DD') AS cikis_tarihi,
+                   r.kisi_sayisi,
+                   COALESCE(r.toplam_tutar, 0) AS toplam_tutar, r.durum,
+                   TO_CHAR(r.olusturma_tarihi, 'YYYY-MM-DD HH24:MI') AS olusturma_tarihi
             FROM rezervasyon r
             JOIN misafir m ON m.id = r.misafir_id
             JOIN oda o ON o.id = r.oda_id
@@ -534,8 +729,12 @@ public class ResepsiyonDenetleyici {
             @RequestParam(defaultValue = "false") boolean acikPii,
             Authentication auth) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-            SELECT r.id, r.giris_tarihi, r.cikis_tarihi, r.kisi_sayisi,
+            SELECT r.id,
+                   TO_CHAR(r.giris_tarihi, 'YYYY-MM-DD') AS giris_tarihi,
+                   TO_CHAR(r.cikis_tarihi, 'YYYY-MM-DD') AS cikis_tarihi,
+                   r.kisi_sayisi,
                    COALESCE(r.toplam_tutar, 0) AS toplam_tutar, r.durum,
+                   TO_CHAR(r.olusturma_tarihi, 'YYYY-MM-DD HH24:MI') AS olusturma_tarihi,
                    m.id AS misafir_id, m.ad || ' ' || m.soyad AS misafir_adi,
                    m.kimlik_no, m.telefon, m.eposta, COALESCE(m.adres, '') AS adres,
                    COALESCE(m.sadakat_puani, 0) AS sadakat_puani,
@@ -586,7 +785,7 @@ public class ResepsiyonDenetleyici {
             FROM odemeler
             WHERE rezervasyon_id = ?
             UNION ALL
-            SELECT 'Resepsiyon Check-out' AS kaynak, ('CHK-' || od.id) AS fatura_no,
+            SELECT 'Resepsiyon Ödeme' AS kaynak, ('CHK-' || od.id) AS fatura_no,
                    od.odeme_turu AS yontem, 'odendi' AS durum, od.tutar,
                    TO_CHAR(od.tarih, 'YYYY-MM-DD HH24:MI') AS tarih
             FROM odeme od
@@ -731,7 +930,7 @@ public class ResepsiyonDenetleyici {
 
         // Satır kilidi (FOR UPDATE) ile eşzamanlı overbooking engelleme
         List<Map<String, Object>> odaRows = jdbc.queryForList("""
-            SELECT o.id, o.durum, o.oda_tipi_id, ot.temel_fiyat, ot.kapasite
+            SELECT o.id, o.durum, o.oda_tipi_id, o.kat, COALESCE(o.manzara, '') AS manzara, ot.temel_fiyat, ot.kapasite
             FROM oda o JOIN odatipi ot ON ot.id = o.oda_tipi_id
             WHERE o.id = ?
             FOR UPDATE OF o
@@ -758,8 +957,10 @@ public class ResepsiyonDenetleyici {
         }
 
         Long odaTipiId = ((Number) odaRows.get(0).get("oda_tipi_id")).longValue();
+        Integer odaKat = odaRows.get(0).get("kat") != null ? ((Number) odaRows.get(0).get("kat")).intValue() : 1;
+        String odaManzara = odaRows.get(0).get("manzara") != null ? String.valueOf(odaRows.get(0).get("manzara")) : "";
         BigDecimal gecelik = new BigDecimal(odaRows.get(0).get("temel_fiyat").toString());
-        BigDecimal toplamTutar = fiyatlamaService.hesapla(odaTipiId, gecelik, giris, cikis, kuponKodu).dinamikToplam();
+        BigDecimal toplamTutar = fiyatlamaService.hesapla(odaTipiId, gecelik, odaKat, odaManzara, giris, cikis, kuponKodu).dinamikToplam();
 
         Integer yeniRezId = jdbc.queryForObject("""
             INSERT INTO rezervasyon (misafir_id, oda_id, giris_tarihi, cikis_tarihi, kisi_sayisi, toplam_tutar, durum)

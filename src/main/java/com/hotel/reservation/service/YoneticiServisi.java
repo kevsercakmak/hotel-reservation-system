@@ -38,6 +38,17 @@ public class YoneticiServisi {
     // --- ODA CRUD ---
     @Transactional
     public Oda odaEkle(OdaEkleGuncelleIstegi request) {
+        if (request.getKat() != null && odaRepository.countByKat(request.getKat()) >= 8) {
+            throw new IllegalStateException(request.getKat() + ". katta zaten 8 oda bulunuyor (her katta en fazla 8 oda olabilir).");
+        }
+        String rakamlar = request.getOdaNumarasi() != null ? request.getOdaNumarasi().replaceAll("[^0-9]", "") : "";
+        if (!rakamlar.isEmpty()) {
+            int sira = Integer.parseInt(rakamlar) % 100;
+            if (sira < 1 || sira > 8) {
+                throw new IllegalArgumentException("Her katta 8 oda bulunur; oda numarasının son iki hanesi 01–08 arasında olmalıdır (ilk 4 oda ön cephe, son 4 oda arka cephe).");
+            }
+        }
+
         OdaTipi odaTipi = odaTipiRepository.findById(request.getOdaTipiId())
                 .orElseThrow(() -> new RuntimeException("Oda tipi bulunamadı: " + request.getOdaTipiId()));
 
@@ -46,6 +57,7 @@ public class YoneticiServisi {
         oda.setKat(request.getKat());
         oda.setOdaTipi(odaTipi);
         oda.setDurum(request.getDurum() != null ? request.getDurum() : "bos");
+        oda.setManzara(FiyatlamaServisi.otomatikManzaraBelirle(request.getOdaNumarasi()));
         Oda kaydedilen = odaRepository.save(oda);
 
         if (entityManager != null && kaydedilen.getId() != null) {
@@ -72,6 +84,13 @@ public class YoneticiServisi {
         oda.setOdaTipi(odaTipi);
         if (request.getDurum() != null) {
             oda.setDurum(request.getDurum());
+        }
+        if (request.getManzara() != null) {
+            if (request.getManzara().isBlank() || "OTOMATIK".equalsIgnoreCase(request.getManzara().trim())) {
+                oda.setManzara(FiyatlamaServisi.otomatikManzaraBelirle(request.getOdaNumarasi()));
+            } else {
+                oda.setManzara(request.getManzara().trim());
+            }
         }
         return odaRepository.save(oda);
     }

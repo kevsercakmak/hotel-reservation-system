@@ -10,8 +10,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +31,7 @@ public class OdaServisi {
     public List<Oda> tumOdalar() {
         List<Oda> odalar = odaRepository.findAll(Sort.by(Sort.Direction.ASC, "odaNumarasi"));
         kapakGorselleriniDoldur(odalar);
+        fiyatlariDoldur(odalar);
         return odalar;
     }
 
@@ -40,11 +44,88 @@ public class OdaServisi {
         }
         List<Oda> odalar = odaRepository.findMusaitOdalar(girisTarihi, cikisTarihi);
         kapakGorselleriniDoldur(odalar);
+        fiyatlariDoldur(odalar);
         return odalar;
+    }
+
+    private void fiyatlariDoldur(List<Oda> odalar) {
+        if (odalar == null) return;
+        for (Oda oda : odalar) {
+            String manzara = (oda.getManzara() != null && !oda.getManzara().isBlank())
+                    ? oda.getManzara()
+                    : FiyatlamaServisi.otomatikManzaraBelirle(oda.getOdaNumarasi());
+            oda.setManzara(manzara);
+            BigDecimal temel = oda.getOdaTipi() != null ? oda.getOdaTipi().getTemelFiyat() : BigDecimal.ZERO;
+            BigDecimal katFarki = FiyatlamaServisi.katFarkiHesapla(oda.getKat());
+            BigDecimal manzaraFarki = FiyatlamaServisi.manzaraFarkiHesapla(manzara);
+            oda.setKatFarki(katFarki);
+            oda.setManzaraFarki(manzaraFarki);
+            oda.setGuncelFiyat(FiyatlamaServisi.odaGecelikFiyatHesapla(temel, oda.getKat(), manzara));
+        }
     }
 
     public List<OdaTipi> tumOdaTipleri() {
         return odaTipiRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> fiyatPolitikasiGetir() {
+        List<OdaTipi> tipler = tumOdaTipleri();
+        int maxKat = 4;
+        List<Map<String, Object>> sezonlar = new ArrayList<>();
+        List<Map<String, Object>> ekHizmetler = new ArrayList<>();
+
+        if (entityManager != null) {
+            try {
+                Object maxKatObj = entityManager.createNativeQuery("SELECT COALESCE(MAX(kat), 4) FROM oda").getSingleResult();
+                if (maxKatObj instanceof Number n) {
+                    maxKat = Math.max(4, n.intValue());
+                }
+            } catch (Exception ignored) {}
+
+            try {
+                List<Object[]> sRows = entityManager.createNativeQuery(
+                        "SELECT sf.id, t.tip_adi, sf.baslangic_tarihi, sf.bitis_tarihi, sf.gecelik_fiyat " +
+                        "FROM sezonfiyati sf JOIN odatipi t ON sf.oda_tipi_id = t.id " +
+                        "ORDER BY sf.baslangic_tarihi ASC, t.id ASC")
+                        .getResultList();
+                for (Object[] r : sRows) {
+                    Map<String, Object> s = new LinkedHashMap<>();
+                    s.put("id", r[0]);
+                    s.put("tipAdi", r[1]);
+                    s.put("baslangicTarihi", r[2] != null ? r[2].toString() : null);
+                    s.put("bitisTarihi", r[3] != null ? r[3].toString() : null);
+                    s.put("gecelikFiyat", r[4]);
+                    sezonlar.add(s);
+                }
+            } catch (Exception ignored) {}
+
+            try {
+                List<Object[]> hRows = entityManager.createNativeQuery(
+                        "SELECT id, hizmet_adi, birim_fiyat FROM ekhizmet ORDER BY id ASC")
+                        .getResultList();
+                for (Object[] r : hRows) {
+                    Map<String, Object> h = new LinkedHashMap<>();
+                    h.put("id", r[0]);
+                    h.put("hizmetAdi", r[1]);
+                    h.put("birimFiyat", r[2]);
+                    ekHizmetler.add(h);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        Map<String, Object> sonuc = new LinkedHashMap<>();
+        sonuc.put("katBasinaFark", FiyatlamaServisi.KAT_BASINA_FARK);
+        sonuc.put("denizManzaraFarki", FiyatlamaServisi.DENIZ_MANZARA_FARKI);
+        sonuc.put("ormanManzaraFarki", BigDecimal.ZERO.setScale(2));
+        sonuc.put("katBasinaOdaSayisi", 8);
+        sonuc.put("maxKat", maxKat);
+        sonuc.put("yazCarpaniYuzde", 20);
+        sonuc.put("haftaSonuCarpaniYuzde", 15);
+        sonuc.put("odaTipleri", tipler);
+        sonuc.put("sezonFiyatlari", sezonlar);
+        sonuc.put("ekHizmetler", ekHizmetler);
+        return sonuc;
     }
 
     @SuppressWarnings("unchecked")

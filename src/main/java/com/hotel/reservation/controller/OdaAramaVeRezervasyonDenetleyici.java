@@ -91,9 +91,6 @@ public class OdaAramaVeRezervasyonDenetleyici {
                 "WHERE t.kapasite >= :kapasite AND o.durum <> 'bakimda' "
         );
 
-        if (maxFiyat != null && maxFiyat > 0) {
-            sql.append("AND t.temel_fiyat <= :maxFiyat ");
-        }
         if (manzara != null && !manzara.isBlank() && !"ALL".equalsIgnoreCase(manzara)) {
             sql.append("AND LOWER(COALESCE(o.manzara, '')) LIKE LOWER(:manzara) ");
         }
@@ -117,7 +114,6 @@ public class OdaAramaVeRezervasyonDenetleyici {
         var query = entityManager.createNativeQuery(sql.toString())
                 .setParameter("kapasite", toplamKisi);
 
-        if (maxFiyat != null && maxFiyat > 0) query.setParameter("maxFiyat", maxFiyat);
         if (manzara != null && !manzara.isBlank() && !"ALL".equalsIgnoreCase(manzara)) {
             query.setParameter("manzara", "%" + manzara.trim() + "%");
         }
@@ -135,6 +131,15 @@ public class OdaAramaVeRezervasyonDenetleyici {
         List<Object[]> rows = query.getResultList();
         List<Object> sonuc = new ArrayList<>();
         for (Object[] r : rows) {
+            Integer katNum = r[2] != null ? ((Number) r[2]).intValue() : 1;
+            String manzaraStr = r[6] != null ? r[6].toString() : "";
+            BigDecimal temelFiyat = r[9] != null ? new BigDecimal(r[9].toString()) : BigDecimal.ZERO;
+            BigDecimal katFarki = FiyatlamaServisi.katFarkiHesapla(katNum);
+            BigDecimal manzaraFarki = FiyatlamaServisi.manzaraFarkiHesapla(manzaraStr);
+            BigDecimal guncelFiyat = FiyatlamaServisi.odaGecelikFiyatHesapla(temelFiyat, katNum, manzaraStr);
+            if (maxFiyat != null && maxFiyat > 0 && guncelFiyat.doubleValue() > maxFiyat) {
+                continue;
+            }
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r[0]);
             m.put("odaNumarasi", r[1]);
@@ -145,7 +150,10 @@ public class OdaAramaVeRezervasyonDenetleyici {
             m.put("manzara", r[6]);
             m.put("aciklama", r[7]);
             m.put("tipAdi", r[8]);
-            m.put("temelFiyat", r[9]);
+            m.put("temelFiyat", temelFiyat);
+            m.put("katFarki", katFarki);
+            m.put("manzaraFarki", manzaraFarki);
+            m.put("guncelFiyat", guncelFiyat);
             m.put("kapasite", r[10]);
             m.put("kapakUrl", r[11]);
             sonuc.add(m);
@@ -229,7 +237,7 @@ public class OdaAramaVeRezervasyonDenetleyici {
 
         // 1. Veritabanı kilidi (FOR UPDATE) ile eşzamanlı overbooking engelleme
         List<Object[]> odaInfo = entityManager.createNativeQuery(
-                "SELECT o.id, t.temel_fiyat, t.kapasite, o.durum, o.oda_tipi_id " +
+                "SELECT o.id, t.temel_fiyat, t.kapasite, o.durum, o.oda_tipi_id, o.kat, COALESCE(o.manzara, '') " +
                 "FROM oda o JOIN odatipi t ON o.oda_tipi_id = t.id WHERE o.id = :odaId FOR UPDATE")
                 .setParameter("odaId", odaId)
                 .getResultList();
@@ -246,6 +254,8 @@ public class OdaAramaVeRezervasyonDenetleyici {
         BigDecimal bazFiyat = new BigDecimal(odaInfo.get(0)[1].toString());
         int kapasite = ((Number) odaInfo.get(0)[2]).intValue();
         Long odaTipiId = ((Number) odaInfo.get(0)[4]).longValue();
+        Integer odaKat = odaInfo.get(0)[5] != null ? ((Number) odaInfo.get(0)[5]).intValue() : 1;
+        String odaManzara = odaInfo.get(0)[6] != null ? odaInfo.get(0)[6].toString() : "";
 
         if (kisiSayisi > kapasite) {
             throw new IllegalArgumentException("Kişi sayısı oda kapasitesini (" + kapasite + ") aşıyor.");
@@ -264,8 +274,8 @@ public class OdaAramaVeRezervasyonDenetleyici {
             throw new IllegalStateException("Seçilen tarihler arasında bu oda zaten rezerve edilmiş (Çakışma engellendi).");
         }
 
-        // 3. Ortak sunucu taraflı dinamik fiyat hesaplama (Sezon + Yaz + Hafta Sonu + Kupon)
-        FiyatlamaServisi.FiyatSonucu fiyat = fiyatlamaService.hesapla(odaTipiId, bazFiyat, giris, cikis, kuponKodu);
+        // 3. Ortak sunucu taraflı dinamik fiyat hesaplama (Sezon + Yaz + Kat + Manzara + Hafta Sonu + Kupon)
+        FiyatlamaServisi.FiyatSonucu fiyat = fiyatlamaService.hesapla(odaTipiId, bazFiyat, odaKat, odaManzara, giris, cikis, kuponKodu);
         long geceSayisi = fiyat.geceSayisi();
         int indirimOrani = fiyat.indirimOrani();
         BigDecimal toplamTutar = fiyat.dinamikToplam();

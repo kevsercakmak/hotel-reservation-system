@@ -249,20 +249,21 @@
 
             <div class="sb-section">Otel İşlemleri</div>
             <button class="sb-btn active" onclick="sekmeAc('dashboard', 'Ön Büro Paneli', this)">Genel Bakış</button>
-            <button class="sb-btn" id="sbBtnCheckin" onclick="sekmeAc('checkin', 'Check-in İşlemleri', this)">Check-in</button>
-            <button class="sb-btn" id="sbBtnCheckout" onclick="sekmeAc('checkout', 'Check-out & Ödeme', this)">Check-out &amp; Ödeme</button>
+            <button class="sb-btn" id="sbBtnCheckin" onclick="sekmeAc('checkin', 'Check-in & Ödeme İşlemleri', this)">Check-in &amp; Ödeme</button>
+            <button class="sb-btn" id="sbBtnCheckout" onclick="sekmeAc('checkout', 'Check-out İşlemleri', this)">Check-out</button>
             <button class="sb-btn" onclick="sekmeAc('odalar', 'Oda Yönetimi', this)">Oda Durumları</button>
 
             <div class="sb-section">Hizmet &amp; Misafir</div>
             <button class="sb-btn" id="sbBtnHizmet" onclick="sekmeAc('hizmet', 'Ek Hizmet Ekleme', this)">Ek Hizmetler</button>
             <button class="sb-btn" onclick="sekmeAc('misafir', 'Misafir Yönetimi', this)">Misafirler</button>
             <button class="sb-btn" onclick="sekmeAc('rezervasyon', 'Rezervasyon İşlemleri', this)">Rezervasyonlar</button>
+            <button class="sb-btn" onclick="sekmeAc('fiyatlar', 'Fiyatlandırma & Misafir Bilgilendirme Rehberi', this)">Fiyat Rehberi</button>
 
             <div class="sb-section" id="sbSecKasa">Kasa &amp; Takip</div>
             <button class="sb-btn" id="sbBtnVardiya" onclick="sekmeAc('vardiya', 'Vardiya & Kasa Takibi', this)">Vardiya &amp; Kasa</button>
 
             <div class="sb-section hidden" id="sbSecAdmin">Yönetici Geçişi</div>
-            <button class="sb-btn hidden" id="sbBtnAdminDon" onclick="window.location.href='/admin'">⚙ Yönetici Paneline Dön</button>
+            <button class="sb-btn hidden" id="sbBtnAdminDon" onclick="window.location.href='/admin'">Yönetici Paneline Dön</button>
 
             <div class="sb-footer">
                 <div class="sb-user" id="sbUserName">Resepsiyon</div>
@@ -279,7 +280,7 @@
             </div>
             <div id="adminSupervisionBanner" class="admin-banner hidden">
                 <div>
-                    <strong>🛡️ Yönetici Gözetim &amp; Acil Müdahale Modu:</strong>
+                    <strong>Yönetici Gözetim &amp; Acil Müdahale Modu:</strong>
                     Oda durumları, rezervasyon denetimi, onay/iptal, acil check-in/check-out ve misafir harcama denetimi aktiftir.
                     Yaptığınız tüm acil işlemler <strong id="adminActorLabel">admin</strong> kimliğiyle denetim kayıtlarına işlenir.
                 </div>
@@ -291,8 +292,6 @@
                 <div class="quick-actions">
                     <button class="qa-btn green" id="btnTopCheckin" onclick="sekmeAcById('checkin')">+ Hızlı Check-in</button>
                     <button class="qa-btn navy" id="btnTopYeniRez" onclick="yeniRezFormunaGit()">+ Yeni Rezervasyon</button>
-                    <button class="qa-btn" onclick="sekmeAcById('odalar')">Oda Durumu</button>
-                    <button class="qa-btn" id="btnTopEkHizmet" onclick="sekmeAcById('hizmet')">Ek Hizmet</button>
                 </div>
             </div>
 
@@ -376,9 +375,9 @@
             <!-- 2. CHECK-IN -->
             <section id="tab-checkin" class="tab-panel">
                 <div class="card">
-                    <div class="card-head"><h3>Rezervasyon Numarası ile Check-in</h3></div>
+                    <div class="card-head"><h3>Rezervasyon Numarası ile Check-in &amp; Giriş Ödemesi</h3></div>
                     <p style="font-size:0.86rem; color:#64748b; margin-top:0;">
-                        Giriş yapıldığında veritabanı trigger'ı oda durumunu otomatik <strong>dolu</strong> yapar.
+                        Kapıda / otelde ödeme yalnızca <strong>otele giriş tarihinde</strong> check-in sırasında alınır. Giriş yapıldığında oda durumu otomatik <strong>dolu</strong> olur.
                     </p>
                     <div class="form-grid" style="max-width:520px;">
                         <div class="fg">
@@ -386,7 +385,7 @@
                             <input type="number" id="inRezId" min="1" placeholder="Örn: 125">
                         </div>
                         <div class="fg">
-                            <button class="qa-btn green" id="btnCheckInSubmit" style="width:100%; padding:0.6rem;" onclick="checkInYap()">Check-in Tamamla</button>
+                            <button class="qa-btn green" id="btnCheckInSubmit" style="width:100%; padding:0.6rem;" onclick="checkInYap()">Check-in &amp; Ödeme</button>
                         </div>
                     </div>
                 </div>
@@ -396,15 +395,29 @@
             <section id="tab-checkout" class="tab-panel">
                 <div class="card">
                     <div class="card-head">
-                        <h3>Aktif Konaklamalar &amp; Ödeme Alma</h3>
+                        <h3>Aktif Konaklamalar &amp; Check-out</h3>
                         <button class="qa-btn" onclick="aktifYukle()">Yenile</button>
                     </div>
                     <div style="overflow-x:auto;">
                         <table>
                             <thead>
-                                <tr><th>Konaklama</th><th>Rez</th><th>Misafir</th><th>Oda</th><th>Giriş / Çıkış</th><th>Kişi</th><th>İşlem</th></tr>
+                                <tr><th>Konaklama</th><th>Rez</th><th>Misafir</th><th>Oda</th><th>Tarih</th><th>Gerçek Giriş</th><th>Giriş Personeli</th><th>Kişi</th><th>İşlem</th></tr>
                             </thead>
-                            <tbody id="tblAktifBody"><tr><td colspan="7" class="muted">Yükleniyor...</td></tr></tbody>
+                            <tbody id="tblAktifBody"><tr><td colspan="9" class="muted">Yükleniyor...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <h3>Tamamlanan Konaklamalar &amp; Ödeme Geçmişi</h3>
+                        <button class="qa-btn" onclick="tamamlananKonaklamalariYukle()">Yenile</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr><th>Konaklama</th><th>Rez</th><th>Misafir</th><th>Oda</th><th>Giriş / Çıkış</th><th>İşlemi Yapan Personeller</th><th>Ödeme Türü</th><th>Tutar</th><th>Ödeme Tarihi</th></tr>
+                            </thead>
+                            <tbody id="tblTamamlananBody"><tr><td colspan="9" class="muted">Yükleniyor...</td></tr></tbody>
                         </table>
                     </div>
                 </div>
@@ -451,14 +464,16 @@
                 <div class="card">
                     <div class="card-head">
                         <h3>Oda Durumları ve Son Temizlik</h3>
-                        <div style="display:flex; gap:8px;">
-                            <select id="odaDurumFiltre" onchange="odalariRender()" style="padding:0.4rem; border-radius:6px; border:1px solid #cbd5e1;">
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <select id="odaDurumFiltre" style="padding:0.4rem; border-radius:6px; border:1px solid #cbd5e1;">
                                 <option value="ALL">Tüm Durumlar</option>
                                 <option value="bos">Boş</option>
                                 <option value="dolu">Dolu</option>
                                 <option value="temizlikte">Temizlikte</option>
                                 <option value="bakimda">Bakımda</option>
                             </select>
+                            <button class="qa-btn navy" onclick="odalariRender()">Filtrele</button>
+                            <button class="qa-btn" onclick="odaFiltreTumu()">Tümü</button>
                             <button class="qa-btn" onclick="odalarYukle()">Yenile</button>
                         </div>
                     </div>
@@ -497,21 +512,26 @@
                 <div class="card" id="resYeniRezKart">
                     <div class="card-head">
                         <h3>+ Yeni Rezervasyon Oluştur (Resepsiyon)</h3>
-                        <label style="font-size:0.82rem;cursor:pointer;display:flex;align-items:center;gap:6px;">
-                            <input type="checkbox" id="resYeniMisafirCb" onchange="resMisafirModuDegistir()" style="width:auto;">
-                            Yeni Misafir Kaydı Oluştur
-                        </label>
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <button type="button" class="qa-btn" style="padding:0.32rem 0.7rem;font-size:0.78rem;" onclick="sekmeAcById('fiyatlar')">Fiyat Rehberini Gör</button>
+                            <label style="font-size:0.82rem;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                                <input type="checkbox" id="resYeniMisafirCb" onchange="resMisafirModuDegistir()" style="width:auto;">
+                                Yeni Misafir Kaydı Oluştur
+                            </label>
+                        </div>
                     </div>
                     <form onsubmit="resepsiyonYeniRezKaydet(event)">
                         <div id="resMevcutMisafirAlani" class="form-grid" style="margin-bottom:0.9rem;">
                             <div class="fg">
                                 <label>Mevcut Misafir Seç *</label>
-                                <select id="resMisafirSec"></select>
+                                <select id="resMisafirSec" required>
+                                    <option value="">Mevcut misafir seçin...</option>
+                                </select>
                             </div>
                         </div>
                         <div id="resYeniMisafirAlani" class="form-grid hidden" style="margin-bottom:0.9rem;">
-                            <div class="fg"><label>Ad *</label><input type="text" id="resYeniAd" placeholder="Örn: Ayşe"></div>
-                            <div class="fg"><label>Soyad *</label><input type="text" id="resYeniSoyad" placeholder="Örn: Kaya"></div>
+                            <div class="fg"><label>Ad *</label><input type="text" id="resYeniAd" placeholder="Ad"></div>
+                            <div class="fg"><label>Soyad *</label><input type="text" id="resYeniSoyad" placeholder="Soyad"></div>
                             <div class="fg"><label>TC / Kimlik No *</label><input type="text" id="resYeniKimlik" placeholder="11 haneli kimlik no"></div>
                             <div class="fg"><label>Telefon *</label><input type="tel" id="resYeniTel" placeholder="0555..."></div>
                             <div class="fg"><label>E-posta *</label><input type="email" id="resYeniEposta" placeholder="ornek@mail.com"></div>
@@ -522,6 +542,9 @@
                             <div class="fg"><label>Giriş Tarihi *</label><input type="date" id="resGirisTarihi" onchange="resRezTutarHesapla()" required></div>
                             <div class="fg"><label>Çıkış Tarihi *</label><input type="date" id="resCikisTarihi" onchange="resRezTutarHesapla()" required></div>
                             <div class="fg"><label>Kişi Sayısı *</label><input type="number" id="resKisiSayisi" value="2" min="1" max="6" required></div>
+                        </div>
+                        <div id="resOdaFiyatBilgi" style="margin-bottom:0.9rem;font-size:0.82rem;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.6rem 0.8rem;">
+                            Oda seçildiğinde kat ve cephe fiyat kırılımı burada gösterilir.
                         </div>
                         <div style="margin-bottom:0.9rem;">
                             <label style="display:block;font-size:0.8rem;color:#475569;margin-bottom:6px;font-weight:500;">Ek Hizmetler</label>
@@ -542,15 +565,15 @@
                     <div class="form-grid" style="margin-bottom:1rem;">
                         <div class="fg">
                             <label>Misafir Adı / Oda No / Rez No</label>
-                            <input type="text" id="rezAraInput" placeholder="Örn: Zehra, 201 veya 15" onkeydown="if(event.key==='Enter') rezervasyonlariYukle()">
+                            <input type="text" id="rezAraInput" placeholder="Misafir adı, oda no veya rezervasyon no" onkeydown="if(event.key==='Enter') rezervasyonlariYukle()">
                         </div>
                         <div class="fg">
                             <label>Tarihe Göre Filtrele</label>
-                            <input type="date" id="rezTarihFiltre" onchange="rezervasyonlariYukle()">
+                            <input type="date" id="rezTarihFiltre">
                         </div>
                         <div class="fg">
                             <label>Durum</label>
-                            <select id="rezDurumFiltre" onchange="rezervasyonlariYukle()">
+                            <select id="rezDurumFiltre">
                                 <option value="ALL">Tüm Durumlar</option>
                                 <option value="beklemede">Beklemede</option>
                                 <option value="onayli">Onaylı</option>
@@ -567,9 +590,9 @@
                     <div style="overflow-x:auto;">
                         <table>
                             <thead>
-                                <tr><th>Rez No</th><th>Misafir</th><th>Oda</th><th>Giriş</th><th>Çıkış</th><th>Kişi</th><th>Tutar</th><th>Durum</th><th>İşlem</th></tr>
+                                <tr><th>Rez No</th><th>Misafir</th><th>Oda</th><th>Giriş</th><th>Çıkış</th><th>Oluşturma</th><th>Kişi</th><th>Tutar</th><th>Durum</th><th>İşlem</th></tr>
                             </thead>
-                            <tbody id="tblRezBody"><tr><td colspan="9" class="muted">Yükleniyor...</td></tr></tbody>
+                            <tbody id="tblRezBody"><tr><td colspan="10" class="muted">Yükleniyor...</td></tr></tbody>
                         </table>
                     </div>
                 </div>
@@ -600,6 +623,19 @@
                             </thead>
                             <tbody id="tblVardiyaBody"><tr><td colspan="8" class="muted">Kayıt bulunamadı.</td></tr></tbody>
                         </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. FİYATLANDIRMA & MİSAFİR BİLGİLENDİRME REHBERİ -->
+            <section id="tab-fiyatlar" class="tab-panel">
+                <div class="card">
+                    <div class="card-head">
+                        <h3>Oda Fiyatlandırma Kuralları (Misafir Bilgilendirme Özeti)</h3>
+                        <button type="button" class="qa-btn" onclick="resFiyatRehberiYukle()">Yenile</button>
+                    </div>
+                    <div id="resFiyatRehberiIcerik">
+                        <p class="muted">Fiyat rehberi yükleniyor...</p>
                     </div>
                 </div>
             </section>
@@ -702,8 +738,8 @@
 
                 const hashTab = (window.location.hash || "").replace("#", "");
                 const gecerli = isAdminMode()
-                    ? ["dashboard", "checkin", "checkout", "odalar", "misafir", "rezervasyon"]
-                    : ["dashboard", "checkin", "checkout", "odalar", "hizmet", "misafir", "rezervasyon", "vardiya"];
+                    ? ["dashboard", "checkin", "checkout", "odalar", "misafir", "rezervasyon", "fiyatlar"]
+                    : ["dashboard", "checkin", "checkout", "odalar", "hizmet", "misafir", "rezervasyon", "fiyatlar", "vardiya"];
                 const savedTab = gecerli.includes(hashTab)
                     ? hashTab
                     : (sessionStorage.getItem("resepsiyon_active_tab") || "dashboard");
@@ -819,6 +855,161 @@
             if (ad === "vardiya" && !isAdminMode()) vardiyaYukle();
             if (ad === "odalar") odalarYukle();
             if (ad === "checkout") aktifYukle();
+            if (ad === "fiyatlar") resFiyatRehberiYukle();
+        }
+
+        let resFpPolitikaData = null;
+
+        async function resFiyatRehberiYukle() {
+            const container = document.getElementById("resFiyatRehberiIcerik");
+            if (!container) return;
+            container.innerHTML = `<p class="muted">Fiyat rehberi yükleniyor...</p>`;
+            try {
+                const res = await fetch("/api/odalar/fiyat-politikasi");
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || "Fiyat rehberi alınamadı.");
+                resFpPolitikaData = data;
+
+                const katFark = Number(data.katBasinaFark ?? 200);
+                const denizFark = Number(data.denizManzaraFarki ?? 300);
+                const ormanFark = Number(data.ormanManzaraFarki ?? 0);
+                const katOdaSayisi = Number(data.katBasinaOdaSayisi ?? 8);
+                const yazYuzde = Number(data.yazCarpaniYuzde ?? 20);
+                const hsYuzde = Number(data.haftaSonuCarpaniYuzde ?? 15);
+                const tipler = Array.isArray(data.odaTipleri) ? data.odaTipleri : [];
+                const sezonlar = Array.isArray(data.sezonFiyatlari) ? data.sezonFiyatlari : [];
+                const hizmetler = Array.isArray(data.ekHizmetler) ? data.ekHizmetler : [];
+
+                const tipSatirlari = tipler.map(t => {
+                    const taban = Number(t.temelFiyat || 0);
+                    return `<tr>
+                        <td><strong>${escapeHtml(t.tipAdi)}</strong></td>
+                        <td>Maks. ${Number(t.kapasite || 2)} Kişi</td>
+                        <td><strong>${taban.toFixed(0)} ₺</strong></td>
+                        <td><strong>${(taban + denizFark).toFixed(0)} ₺</strong></td>
+                        <td>+${katFark.toFixed(0)} ₺ / kat</td>
+                    </tr>`;
+                }).join("");
+
+                const tipOpts = tipler.map(t =>
+                    `<option value="${Number(t.id)}" data-taban="${Number(t.temelFiyat || 0)}">${escapeHtml(t.tipAdi)}</option>`
+                ).join("");
+
+                const sezonHtml = sezonlar.length
+                    ? `<table>
+                        <thead><tr><th>Oda Tipi</th><th>Başlangıç</th><th>Bitiş</th><th>Sezon Taban Fiyatı</th></tr></thead>
+                        <tbody>${sezonlar.map(s => `
+                            <tr>
+                                <td><strong>${escapeHtml(s.tipAdi)}</strong></td>
+                                <td><span class="date-badge">${escapeHtml(s.baslangicTarihi)}</span></td>
+                                <td><span class="date-badge">${escapeHtml(s.bitisTarihi)}</span></td>
+                                <td><strong>${Number(s.gecelikFiyat || 0).toFixed(2)} ₺</strong></td>
+                            </tr>`).join("")}
+                        </tbody>
+                       </table>`
+                    : `<p class="muted" style="text-align:left;padding:0.5rem 0;">Tanımlı özel sezon fiyatı bulunmuyor.</p>`;
+
+                const hizmetHtml = hizmetler.length
+                    ? `<table>
+                        <thead><tr><th>Ek Hizmet</th><th>Birim Ücret</th></tr></thead>
+                        <tbody>${hizmetler.map(h => `
+                            <tr>
+                                <td><strong>${escapeHtml(h.hizmetAdi)}</strong></td>
+                                <td>${Number(h.birimFiyat || 0).toFixed(2)} ₺</td>
+                            </tr>`).join("")}
+                        </tbody>
+                       </table>`
+                    : `<p class="muted" style="text-align:left;padding:0.5rem 0;">Ek hizmet kaydı bulunmuyor.</p>`;
+
+                container.innerHTML = `
+                    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #d4af37;border-radius:8px;padding:0.85rem 1rem;margin-bottom:1.1rem;font-size:0.88rem;line-height:1.6;">
+                        <strong>Formül:</strong> Gecelik Oda Fiyatı = <strong>Oda Tipi Taban Fiyatı</strong> + <strong>(Kat - 1) × ${katFark.toFixed(0)} ₺</strong> + <strong>Cephe Farkı</strong> (Ön Cephe Deniz +${denizFark.toFixed(0)} ₺, Arka Cephe Orman +${ormanFark.toFixed(0)} ₺)<br>
+                        <small style="color:#475569;">Kat sayısında üst sınır yoktur; eklenen tüm yeni katlarda aynı formül otomatik uygulanır. Her katta ${katOdaSayisi} oda bulunur: ilk 4 oda (x01–x04) ön cephe deniz manzaralı, kalan 4 oda (x05–x08) arka cephe orman manzaralıdır.</small>
+                    </div>
+                    <div class="kpi-row">
+                        <div class="kpi-card c-gold"><div class="k-label">Kat Farkı</div><div class="k-val">+${katFark.toFixed(0)} ₺</div><div class="k-sub">(Kat - 1) × ${katFark.toFixed(0)} ₺</div></div>
+                        <div class="kpi-card c-blue"><div class="k-label">Ön Cephe (Deniz)</div><div class="k-val">+${denizFark.toFixed(0)} ₺</div><div class="k-sub">x01–x04 numaralı odalar</div></div>
+                        <div class="kpi-card c-green"><div class="k-label">Arka Cephe (Orman)</div><div class="k-val">+${ormanFark.toFixed(0)} ₺</div><div class="k-sub">x05–x08 numaralı odalar</div></div>
+                        <div class="kpi-card c-slate"><div class="k-label">Sezon / Hafta Sonu</div><div class="k-val" style="font-size:1.2rem;">+%${yazYuzde} / +%${hsYuzde}</div><div class="k-sub">Yaz (Haz–Ağu) / Cum–Cmt</div></div>
+                    </div>
+
+                    <h4 style="margin:1rem 0 0.4rem;color:#0b132b;">Oda Tipi Taban Fiyatları</h4>
+                    <p style="font-size:0.82rem;color:#64748b;margin:0 0 0.6rem;">Taban tutarlar 1. kat içindir; her üst kat için otomatik olarak +${katFark.toFixed(0)} ₺ eklenir.</p>
+                    <div style="overflow-x:auto;margin-bottom:1.25rem;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Oda Tipi</th>
+                                    <th>Kapasite</th>
+                                    <th>1. Kat Orman (Taban)</th>
+                                    <th>1. Kat Deniz (+${denizFark.toFixed(0)} ₺)</th>
+                                    <th>Her Üst Kat</th>
+                                </tr>
+                            </thead>
+                            <tbody>${tipSatirlari}</tbody>
+                        </table>
+                    </div>
+
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1.25rem;">
+                        <h4 style="margin:0 0 0.35rem;color:#0b132b;">Hızlı Fiyat Hesaplayıcı (Misafir Bilgilendirme)</h4>
+                        <p style="font-size:0.82rem;color:#64748b;margin:0 0 0.75rem;">Misafirin tercih ettiği oda tipi, kat (sınır yok) ve cepheye göre gecelik ücreti anında hesaplayın.</p>
+                        <div class="form-grid">
+                            <div class="fg">
+                                <label for="resFpCalcTip">Oda Tipi</label>
+                                <select id="resFpCalcTip" onchange="resFiyatHesapla()">${tipOpts}</select>
+                            </div>
+                            <div class="fg">
+                                <label for="resFpCalcKat">Kat</label>
+                                <input type="number" id="resFpCalcKat" min="1" value="1" oninput="resFiyatHesapla()" onchange="resFiyatHesapla()">
+                            </div>
+                            <div class="fg">
+                                <label for="resFpCalcCephe">Cephe / Manzara</label>
+                                <select id="resFpCalcCephe" onchange="resFiyatHesapla()">
+                                    <option value="orman">Arka Cephe — Orman (x05–x08)</option>
+                                    <option value="deniz">Ön Cephe — Deniz (x01–x04)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="resFpCalcSonuc" style="margin-top:0.85rem;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:0.7rem 0.9rem;font-size:0.9rem;color:#0b132b;"></div>
+                    </div>
+
+                    <div class="two-col" style="margin-bottom:0;">
+                        <div>
+                            <h4 style="margin:0 0 0.5rem;color:#0b132b;">Aktif Sezon Fiyatları</h4>
+                            <div style="overflow-x:auto;">${sezonHtml}</div>
+                        </div>
+                        <div>
+                            <h4 style="margin:0 0 0.5rem;color:#0b132b;">Ek Hizmet Ücretleri</h4>
+                            <div style="overflow-x:auto;">${hizmetHtml}</div>
+                        </div>
+                    </div>
+                `;
+                resFiyatHesapla();
+            } catch (err) {
+                container.innerHTML = `<p class="muted" style="color:#dc2626;">${escapeHtml(err.message)}</p>`;
+            }
+        }
+
+        function resFiyatHesapla() {
+            const tipSel = document.getElementById("resFpCalcTip");
+            const katEl = document.getElementById("resFpCalcKat");
+            const cepheEl = document.getElementById("resFpCalcCephe");
+            const sonucEl = document.getElementById("resFpCalcSonuc");
+            if (!tipSel || !katEl || !cepheEl || !sonucEl) return;
+
+            const katFarkBirim = Number(resFpPolitikaData?.katBasinaFark ?? 200);
+            const denizFarkBirim = Number(resFpPolitikaData?.denizManzaraFarki ?? 300);
+            const ormanFarkBirim = Number(resFpPolitikaData?.ormanManzaraFarki ?? 0);
+
+            const opt = tipSel.options[tipSel.selectedIndex];
+            const taban = parseFloat(opt?.dataset?.taban || "0");
+            const katHam = parseInt(katEl.value || "1", 10);
+            const kat = isNaN(katHam) || katHam < 1 ? 1 : katHam;
+            const katFarki = (kat - 1) * katFarkBirim;
+            const cepheFarki = cepheEl.value === "deniz" ? denizFarkBirim : ormanFarkBirim;
+            const toplam = taban + katFarki + cepheFarki;
+
+            sonucEl.innerHTML = `Taban <strong>${taban.toFixed(0)} ₺</strong> + Kat Farkı ((${kat} - 1) × ${katFarkBirim.toFixed(0)} ₺ = <strong>${katFarki.toFixed(0)} ₺</strong>) + Cephe Farkı <strong>${cepheFarki.toFixed(0)} ₺</strong> = <strong style="font-size:1.02rem;color:#0b132b;">Gecelik ${toplam.toFixed(0)} ₺</strong>`;
         }
 
         function yeniRezFormunaGit() {
@@ -841,6 +1032,8 @@
             const yeniMi = document.getElementById("resYeniMisafirCb").checked;
             document.getElementById("resMevcutMisafirAlani").classList.toggle("hidden", yeniMi);
             document.getElementById("resYeniMisafirAlani").classList.toggle("hidden", !yeniMi);
+            const mSel = document.getElementById("resMisafirSec");
+            if (mSel) mSel.required = !yeniMi;
         }
 
         async function resYeniRezFormunuHazirla() {
@@ -864,8 +1057,10 @@
                     const mSel = document.getElementById("resMisafirSec");
                     if (mSel) {
                         mSel.innerHTML = misafirler.length
-                            ? misafirler.map(m => `<option value="${Number(m.id)}">#${Number(m.id)} ${escapeHtml(m.ad)} ${escapeHtml(m.soyad)} (${escapeHtml(m.telefon)})</option>`).join("")
+                            ? `<option value="" selected>Mevcut misafir seçin...</option>` +
+                              misafirler.map(m => `<option value="${Number(m.id)}">#${Number(m.id)} ${escapeHtml(m.ad)}${m.soyad ? ' ' + escapeHtml(m.soyad) : ''}</option>`).join("")
                             : `<option value="">Kayıtlı misafir yok (Yeni Misafir seçin)</option>`;
+                        mSel.value = "";
                     }
                 }
                 if (odaRes.ok) {
@@ -874,9 +1069,14 @@
                     if (oSel) {
                         oSel.innerHTML = odalar.filter(o => o.durum !== "bakimda").map(o => {
                             const tip = o.odaTipi ? o.odaTipi.tipAdi : "Standart";
-                            const fiyat = o.odaTipi ? o.odaTipi.temelFiyat : 1500;
+                            const taban = Number(o.odaTipi ? o.odaTipi.temelFiyat : 1500);
+                            const kat = Number(o.kat || 1);
+                            const katFark = Number(o.katFarki ?? (kat > 1 ? (kat - 1) * 200 : 0));
+                            const manzara = o.manzara || "";
+                            const manzaraFark = Number(o.manzaraFarki ?? (manzara.toLowerCase().includes("deniz") ? 300 : 0));
+                            const fiyat = Number(o.guncelFiyat ?? (taban + katFark + manzaraFark));
                             const kap = o.odaTipi ? o.odaTipi.kapasite : 2;
-                            return `<option value="${Number(o.id)}" data-fiyat="${Number(fiyat)}" data-kapasite="${Number(kap)}">Oda ${escapeHtml(o.odaNumarasi)} — ${escapeHtml(tip)} (${escapeHtml(fiyat)} ₺ / gece, Maks ${kap} kişi)</option>`;
+                            return `<option value="${Number(o.id)}" data-fiyat="${fiyat}" data-taban="${taban}" data-kat="${kat}" data-kat-fark="${katFark}" data-manzara="${escapeHtml(manzara)}" data-manzara-fark="${manzaraFark}" data-kapasite="${Number(kap)}">Oda ${escapeHtml(o.odaNumarasi)} — ${escapeHtml(tip)}</option>`;
                         }).join("");
                     }
                 }
@@ -920,6 +1120,15 @@
             const oSel = document.getElementById("resOdaSec");
             const opt = oSel?.options[oSel.selectedIndex];
             const fiyat = parseFloat(opt?.dataset?.fiyat || "0");
+            const taban = parseFloat(opt?.dataset?.taban || String(fiyat));
+            const kat = opt?.dataset?.kat || "1";
+            const katFark = parseFloat(opt?.dataset?.katFark || "0");
+            const manzara = opt?.dataset?.manzara || "-";
+            const manzaraFark = parseFloat(opt?.dataset?.manzaraFark || "0");
+            const bilgiEl = document.getElementById("resOdaFiyatBilgi");
+            if (bilgiEl && opt) {
+                bilgiEl.innerHTML = `<strong>Seçili Oda Fiyat Bilgisi:</strong> ${escapeHtml(kat)}. Kat • ${escapeHtml(manzara)} — Taban <strong>${taban.toFixed(0)} ₺</strong> + Kat Farkı <strong>${katFark.toFixed(0)} ₺</strong> + Cephe Farkı <strong>${manzaraFark.toFixed(0)} ₺</strong> = <strong>Gecelik ${fiyat.toFixed(0)} ₺</strong>`;
+            }
             const kap = parseInt(opt?.dataset?.kapasite || "6", 10);
             const kisiEl = document.getElementById("resKisiSayisi");
             if (kisiEl && kap > 0) {
@@ -951,12 +1160,16 @@
             if (cikisTarihi <= girisTarihi) return toastGoster("Çıkış tarihi giriş tarihinden sonra olmalıdır!", true);
 
             const yeniMisafir = document.getElementById("resYeniMisafirCb").checked;
+            const seciliMisafirVal = document.getElementById("resMisafirSec").value;
+            if (!yeniMisafir && (!seciliMisafirVal || isNaN(parseInt(seciliMisafirVal, 10)))) {
+                return toastGoster("Lütfen mevcut bir misafir seçin veya Yeni Misafir Kaydı oluşturun.", true);
+            }
             const ekHizmetIds = [];
             document.querySelectorAll(".res-ek-cb:checked").forEach(cb => ekHizmetIds.push(parseInt(cb.value, 10)));
 
             const payload = {
                 yeniMisafir,
-                misafirId: yeniMisafir ? null : parseInt(document.getElementById("resMisafirSec").value, 10),
+                misafirId: yeniMisafir ? null : parseInt(seciliMisafirVal, 10),
                 ad: document.getElementById("resYeniAd").value.trim(),
                 soyad: document.getElementById("resYeniSoyad").value.trim(),
                 kimlikNo: document.getElementById("resYeniKimlik").value.trim(),
@@ -1059,12 +1272,39 @@
                         <td>#${escapeHtml(r.rezervasyon_id)}</td>
                         <td><strong>${escapeHtml(r.misafir_ad)}</strong></td>
                         <td>Oda ${escapeHtml(r.oda_numarasi)} <span class="badge b-${escapeHtml(r.oda_durumu)}">${escapeHtml(r.oda_durumu)}</span></td>
-                        <td><span class="date-badge">📅 ${escapeHtml(r.giris_tarihi)}</span> / <span class="date-badge">📅 ${escapeHtml(r.cikis_tarihi)}</span></td>
+                        <td><span class="date-badge">${escapeHtml(r.giris_tarihi)}</span> / <span class="date-badge">${escapeHtml(r.cikis_tarihi)}</span></td>
+                        <td style="white-space:nowrap;font-size:0.8rem;">${escapeHtml(r.gercek_giris || '-')}</td>
+                        <td>${escapeHtml(r.giris_personel || '-')}</td>
                         <td>${escapeHtml(r.kisi_sayisi)}</td>
-                        <td><button class="qa-btn navy" style="padding:0.3rem 0.65rem;" onclick="checkOutYap(${Number(r.konaklama_id)})">${isAdminMode() ? 'Acil Ödeme &amp; Check-out' : 'Ödeme &amp; Check-out'}</button></td>
-                    </tr>`).join("") : `<tr><td colspan="7" class="muted">Aktif konaklayan misafir yok.</td></tr>`;
+                        <td><button class="qa-btn navy" style="padding:0.3rem 0.65rem;" onclick="checkOutYap(${Number(r.konaklama_id)})">${isAdminMode() ? 'Acil Check-out' : 'Check-out'}</button></td>
+                    </tr>`).join("") : `<tr><td colspan="9" class="muted">Aktif konaklayan misafir yok.</td></tr>`;
+                tamamlananKonaklamalariYukle();
             } catch (err) {
                 toastGoster(err.message, true);
+            }
+        }
+
+        async function tamamlananKonaklamalariYukle() {
+            const tbody = document.getElementById("tblTamamlananBody");
+            if (!tbody) return;
+            try {
+                const res = await fetch("/api/resepsiyon/tamamlanan-konaklamalar", { headers: getHeaders() });
+                if (!res.ok) throw new Error("Tamamlanan konaklamalar alınamadı.");
+                const data = await res.json();
+                tbody.innerHTML = data.length ? data.map(r => `
+                    <tr>
+                        <td>#${escapeHtml(r.konaklama_id)}</td>
+                        <td>#${escapeHtml(r.rezervasyon_id)}</td>
+                        <td><strong>${escapeHtml(r.misafir_ad)}</strong></td>
+                        <td>Oda ${escapeHtml(r.oda_numarasi)}</td>
+                        <td style="font-size:0.8rem;">Giriş: ${escapeHtml(r.gercek_giris || '-')}<br>Çıkış: ${escapeHtml(r.gercek_cikis || '-')}</td>
+                        <td style="font-size:0.8rem;">Giriş: <strong>${escapeHtml(r.giris_personel || '-')}</strong><br>Çıkış: <strong>${escapeHtml(r.cikis_personel || '-')}</strong></td>
+                        <td>${r.odeme_turu ? `<span class="badge b-bos" style="text-transform:capitalize;">${escapeHtml(r.odeme_turu)}</span>` : '-'}</td>
+                        <td><strong>${r.odeme_tutari != null ? Number(r.odeme_tutari).toFixed(2) + ' ₺' : '-'}</strong></td>
+                        <td style="white-space:nowrap;font-size:0.8rem;">${escapeHtml(r.odeme_tarihi || '-')}</td>
+                    </tr>`).join("") : `<tr><td colspan="9" class="muted">Tamamlanan konaklama kaydı yok.</td></tr>`;
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="9" class="muted">${escapeHtml(err.message)}</td></tr>`;
             }
         }
 
@@ -1094,6 +1334,12 @@
             } catch (err) {
                 toastGoster(err.message, true);
             }
+        }
+
+        function odaFiltreTumu() {
+            const el = document.getElementById("odaDurumFiltre");
+            if (el) el.value = "ALL";
+            odalariRender();
         }
 
         function odalariRender() {
@@ -1188,7 +1434,7 @@
 
         async function hizliCheckIn(rezId) {
             document.getElementById("inRezId").value = rezId;
-            await checkInYap();
+            await checkInModalAc(rezId);
         }
 
         async function checkInYap() {
@@ -1197,13 +1443,89 @@
                 toastGoster("Lütfen geçerli bir Rezervasyon ID girin.", true);
                 return;
             }
+            await checkInModalAc(parseInt(id, 10));
+        }
+
+        async function checkInModalAc(rezId) {
             try {
-                const res = await fetch(`/api/resepsiyon/check-in/${id}`, { method: "POST", headers: getHeaders() });
+                const res = await fetch(`/api/resepsiyon/check-in-bilgi/${rezId}`, { headers: getHeaders() });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(d.message || "Check-in bilgileri alınamadı.");
+
+                const toplam = Number(d.rezervasyonTutari ?? 0);
+                const onOdenen = Number(d.onOdenenTutar ?? 0);
+                const kalan = Number(d.kalanTutar ?? 0);
+                const uygun = Boolean(d.girisTarihiUygunMu);
+
+                const uyariHtml = !uygun
+                    ? `<div style="background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;border-radius:8px;padding:0.7rem 0.85rem;font-size:0.84rem;margin-bottom:0.85rem;">
+                           ${escapeHtml(d.uyariMesaji || "Check-in için uygun değil.")}
+                       </div>`
+                    : "";
+
+                const odemeAlaniHtml = kalan > 0
+                    ? `<div class="fg">
+                           <label>Alınacak Giriş Ödemesi (₺) *</label>
+                           <input type="number" id="ciTutarInput" step="0.01" min="0.01" value="${kalan.toFixed(2)}" required ${uygun ? '' : 'disabled'}>
+                       </div>
+                       <div class="fg">
+                           <label>Ödeme Türü *</label>
+                           <select id="ciOdemeTuruSelect" required ${uygun ? '' : 'disabled'}>
+                               <option value="kart">Kart</option>
+                               <option value="nakit">Nakit</option>
+                           </select>
+                       </div>`
+                    : `<div style="background:#dcfce7;border:1px solid #86efac;color:#166534;border-radius:8px;padding:0.65rem 0.85rem;font-size:0.84rem;">
+                           Bu rezervasyonun ödemesi önceden tamamlanmıştır.
+                       </div>`;
+
+                resActionModalAc(`Check-in & Ödeme — Rezervasyon #${rezId}`, `
+                    <div class="detail-grid" style="margin-bottom:0.85rem;">
+                        <div class="detail-kv"><small>Misafir</small><strong>${escapeHtml(d.misafirAdi)}</strong></div>
+                        <div class="detail-kv"><small>Oda</small><strong>Oda ${escapeHtml(d.odaNumarasi)}</strong></div>
+                        <div class="detail-kv"><small>Giriş / Çıkış</small><strong>${escapeHtml(d.girisTarihi)} → ${escapeHtml(d.cikisTarihi)}</strong></div>
+                        <div class="detail-kv"><small>Rezervasyon Tutarı</small><strong>${toplam.toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Ön Ödeme</small><strong>${onOdenen.toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Girişte Alınacak</small><strong style="color:${kalan > 0 ? '#166534' : '#475569'};">${kalan.toFixed(2)} ₺</strong></div>
+                    </div>
+                    ${uyariHtml}
+                    <form onsubmit="checkInOnayla(event, ${Number(rezId)}, ${kalan > 0 ? 'true' : 'false'})" style="display:flex;flex-direction:column;gap:0.75rem;">
+                        ${odemeAlaniHtml}
+                        <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.35rem;">
+                            <button type="button" class="qa-btn" onclick="resActionModalKapat()">Kapat</button>
+                            <button type="submit" class="qa-btn green" ${uygun ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'}>
+                                ${kalan > 0 ? 'Ödemeyi Al & Check-in' : 'Check-in Tamamla'}
+                            </button>
+                        </div>
+                    </form>
+                `);
+                if (!uygun && d.uyariMesaji) {
+                    toastGoster(d.uyariMesaji, true);
+                }
+            } catch (err) {
+                toastGoster(err.message, true);
+            }
+        }
+
+        async function checkInOnayla(e, rezId, odemeVar) {
+            e.preventDefault();
+            const payload = {};
+            if (odemeVar) {
+                payload.tutar = document.getElementById("ciTutarInput")?.value;
+                payload.odemeTuru = document.getElementById("ciOdemeTuruSelect")?.value || "kart";
+            }
+            try {
+                const res = await fetch(`/api/resepsiyon/check-in/${rezId}`, {
+                    method: "POST", headers: getHeaders(),
+                    body: JSON.stringify(payload)
+                });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || data.error || "Check-in yapılamadı.");
+                resActionModalKapat();
                 toastGoster(data.mesaj || "Check-in tamamlandı.");
                 document.getElementById("inRezId").value = "";
                 gunlukYukle(); aktifYukle(); odalarYukle();
+                if (!isAdminMode()) vardiyaYukle();
             } catch (err) {
                 toastGoster(err.message, true);
             }
@@ -1237,31 +1559,37 @@
                 if (!tutarRes.ok) throw new Error(tutarData.message || "Konaklama tutarı hesaplanamadı.");
                 const odaTutar = Number(tutarData.p_oda_tutari ?? 0);
                 const hizmetTutar = Number(tutarData.p_hizmet_tutari ?? 0);
+                const girisOdeme = Number(tutarData.p_giris_odeme ?? 0);
                 const varsayilan = Number(tutarData.p_genel_toplam ?? 0);
 
-                resActionModalAc(`Check-out & Ödeme — Konaklama #${konaklamaId}`, `
+                const ekOdemeHtml = varsayilan > 0
+                    ? `<div class="fg">
+                           <label>Kalan Ek Harcama Tutarı (₺) *</label>
+                           <input type="number" id="coTutarInput" step="0.01" min="0.01" value="${varsayilan.toFixed(2)}" required>
+                       </div>
+                       <div class="fg">
+                           <label>Ödeme Türü *</label>
+                           <select id="coOdemeTuruSelect" required>
+                               <option value="kart">Kart</option>
+                               <option value="nakit">Nakit</option>
+                           </select>
+                       </div>`
+                    : `<div style="background:#dcfce7;border:1px solid #86efac;color:#166534;border-radius:8px;padding:0.7rem 0.85rem;font-size:0.85rem;">
+                           Ödeme girişte tamamlanmıştır. Check-out yapıldığında oda otomatik temizliğe alınacaktır.
+                       </div>`;
+
+                resActionModalAc(`Check-out — Konaklama #${konaklamaId}`, `
                     <div class="detail-grid" style="margin-bottom:0.9rem;">
                         <div class="detail-kv"><small>Oda / Rezervasyon</small><strong>${odaTutar.toFixed(2)} ₺</strong></div>
                         <div class="detail-kv"><small>Konaklama Ek Hizmet</small><strong>${hizmetTutar.toFixed(2)} ₺</strong></div>
-                        <div class="detail-kv"><small>Kalan Ödenecek</small><strong style="color:#166534;">${varsayilan.toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Girişte Ödenen</small><strong>${girisOdeme.toFixed(2)} ₺</strong></div>
+                        <div class="detail-kv"><small>Kalan Borç</small><strong style="color:${varsayilan > 0 ? '#b45309' : '#166534'};">${varsayilan.toFixed(2)} ₺</strong></div>
                     </div>
-                    <form onsubmit="checkOutOnayla(event, ${Number(konaklamaId)})" style="display:flex;flex-direction:column;gap:0.75rem;">
-                        <div class="fg">
-                            <label>Alınacak Tutar (₺) *</label>
-                            <input type="number" id="coTutarInput" step="0.01" min="0.01" value="${varsayilan.toFixed(2)}" required>
-                        </div>
-                        <div class="fg">
-                            <label>Ödeme Türü *</label>
-                            <select id="coOdemeTuruSelect" required>
-                                <option value="kart">Kart</option>
-                                <option value="nakit">Nakit</option>
-                                <option value="havale">Havale</option>
-                                <option value="eft">EFT</option>
-                            </select>
-                        </div>
+                    <form onsubmit="checkOutOnayla(event, ${Number(konaklamaId)}, ${varsayilan > 0 ? 'true' : 'false'})" style="display:flex;flex-direction:column;gap:0.75rem;">
+                        ${ekOdemeHtml}
                         <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.35rem;">
                             <button type="button" class="qa-btn" onclick="resActionModalKapat()">İptal</button>
-                            <button type="submit" class="qa-btn green">Ödemeyi Al &amp; Check-out</button>
+                            <button type="submit" class="qa-btn green">${varsayilan > 0 ? 'Ek Ödemeyi Al & Check-out' : 'Check-out Tamamla'}</button>
                         </div>
                     </form>
                 `);
@@ -1270,10 +1598,10 @@
             }
         }
 
-        async function checkOutOnayla(e, konaklamaId) {
+        async function checkOutOnayla(e, konaklamaId, ekOdemeVar) {
             e.preventDefault();
-            const tutar = document.getElementById("coTutarInput")?.value;
-            const odemeTuru = document.getElementById("coOdemeTuruSelect")?.value || "kart";
+            const tutar = ekOdemeVar ? (document.getElementById("coTutarInput")?.value || "0") : "0";
+            const odemeTuru = ekOdemeVar ? (document.getElementById("coOdemeTuruSelect")?.value || "kart") : "kart";
             try {
                 const res = await fetch("/api/resepsiyon/check-out", {
                     method: "POST", headers: getHeaders(),
@@ -1282,7 +1610,7 @@
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || data.error || "Check-out başarısız.");
                 resActionModalKapat();
-                toastGoster(data.mesaj || "Check-out ve ödeme tamamlandı.");
+                toastGoster(data.mesaj || "Check-out tamamlandı.");
                 gunlukYukle(); aktifYukle(); odalarYukle();
                 if (!isAdminMode()) vardiyaYukle();
             } catch (err) {
@@ -1349,8 +1677,9 @@
                         <td>#${escapeHtml(r.id)}</td>
                         <td><strong>${escapeHtml(r.misafir_adi)}</strong></td>
                         <td>Oda ${escapeHtml(r.oda_numarasi)}</td>
-                        <td><span class="date-badge">📅 ${escapeHtml(r.giris_tarihi)}</span></td>
-                        <td><span class="date-badge">📅 ${escapeHtml(r.cikis_tarihi)}</span></td>
+                        <td><span class="date-badge">${escapeHtml(r.giris_tarihi)}</span></td>
+                        <td><span class="date-badge">${escapeHtml(r.cikis_tarihi)}</span></td>
+                        <td style="white-space:nowrap;font-size:0.8rem;color:#475569;">${escapeHtml(r.olusturma_tarihi || '-')}</td>
                         <td>${escapeHtml(r.kisi_sayisi)}</td>
                         <td>${Number(r.toplam_tutar || 0).toFixed(2)} ₺</td>
                         <td><span class="badge ${rezDurumBadgeClass(r.durum)}">${escapeHtml(r.durum)}</span></td>
@@ -1360,7 +1689,7 @@
                             ${(r.durum === 'beklemede' || r.durum === 'onayli') ? `<button class="qa-btn green" style="padding:0.25rem 0.5rem;" onclick="hizliCheckIn(${Number(r.id)})">${isAdminMode() ? 'Acil Check-in' : 'Check-in'}</button>` : ''}
                             ${(r.durum === 'beklemede' || r.durum === 'onayli') ? `<button class="qa-btn danger" style="padding:0.25rem 0.5rem;" onclick="rezDurumGuncelle(${Number(r.id)}, 'iptal')">İptal</button>` : ''}
                         </td>
-                    </tr>`).join("") : `<tr><td colspan="9" class="muted">Rezervasyon bulunamadı.</td></tr>`;
+                    </tr>`).join("") : `<tr><td colspan="10" class="muted">Rezervasyon bulunamadı.</td></tr>`;
             } catch (err) {
                 toastGoster(err.message, true);
             }
@@ -1388,11 +1717,11 @@
                 const odemeler = data.odemeler || [];
                 const piiBar = data.piiMaskeli
                     ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;background:#fef9c3;border:1px solid #fde047;color:#854d0e;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
-                           <span>🔒 KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
+                           <span>KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
                            <button class="qa-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;" onclick="rezervasyonDetayAc(${Number(id)}, true)">Açık Göster (Denetim Kaydına İşlenir)</button>
                        </div>`
                     : `<div style="background:#e0f2fe;border:1px solid #bae6fd;color:#075985;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
-                           👁 Açık kimlik/iletişim verisi görüntülendi (KVKK denetim kaydı oluşturuldu).
+                           Açık kimlik/iletişim verisi görüntülendi (KVKK denetim kaydı oluşturuldu).
                        </div>`;
 
                 const html = `
@@ -1403,6 +1732,7 @@
                         <div class="detail-kv"><small>Telefon / E-posta</small><strong>${escapeHtml(r.telefon || '-')} • ${escapeHtml(r.eposta || '-')}</strong></div>
                         <div class="detail-kv"><small>Oda &amp; Tip</small><strong>Oda ${escapeHtml(r.oda_numarasi)} (${escapeHtml(r.oda_tipi)})</strong></div>
                         <div class="detail-kv"><small>Tarihler</small><strong>${escapeHtml(r.giris_tarihi)} → ${escapeHtml(r.cikis_tarihi)} (${escapeHtml(r.kisi_sayisi)} kişi)</strong></div>
+                        <div class="detail-kv"><small>Oluşturma Tarihi</small><strong>${escapeHtml(r.olusturma_tarihi || '-')}</strong></div>
                         <div class="detail-kv"><small>Durum</small><strong><span class="badge ${rezDurumBadgeClass(r.durum)}">${escapeHtml(r.durum)}</span></strong></div>
                         <div class="detail-kv"><small>Gerçek Giriş / Çıkış</small><strong>${escapeHtml(r.gercek_giris || 'Henüz yok')} / ${escapeHtml(r.gercek_cikis || '-')}</strong></div>
                         <div class="detail-kv"><small>İşlem Personeli</small><strong>Giriş: ${escapeHtml(r.giris_personel || '-')} • Çıkış: ${escapeHtml(r.cikis_personel || '-')}</strong></div>
@@ -1469,11 +1799,11 @@
                 const odemeler = data.odemeler || [];
                 const piiBar = data.piiMaskeli
                     ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;background:#fef9c3;border:1px solid #fde047;color:#854d0e;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
-                           <span>🔒 KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
+                           <span>KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
                            <button class="qa-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;" onclick="misafirDetayAc(${Number(id)}, true)">Açık Göster (Denetim Kaydına İşlenir)</button>
                        </div>`
                     : `<div style="background:#e0f2fe;border:1px solid #bae6fd;color:#075985;padding:0.55rem 0.85rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.82rem;">
-                           👁 Açık kimlik/iletişim verisi görüntülendi (KVKK denetim kaydı oluşturuldu).
+                           Açık kimlik/iletişim verisi görüntülendi (KVKK denetim kaydı oluşturuldu).
                        </div>`;
 
                 const html = `
@@ -1505,7 +1835,7 @@
                                 <tr>
                                     <td>#${escapeHtml(k.rezervasyon_id)}</td>
                                     <td>Oda ${escapeHtml(k.oda_numarasi)} (${escapeHtml(k.oda_tipi)})</td>
-                                    <td><span class="date-badge">📅 ${escapeHtml(k.giris_tarihi)}</span> → <span class="date-badge">📅 ${escapeHtml(k.cikis_tarihi)}</span></td>
+                                    <td><span class="date-badge">${escapeHtml(k.giris_tarihi)}</span> → <span class="date-badge">${escapeHtml(k.cikis_tarihi)}</span></td>
                                     <td>${escapeHtml(k.kisi_sayisi)}</td>
                                     <td><strong>${Number(k.toplam_tutar || 0).toFixed(2)} ₺</strong></td>
                                     <td><span class="badge ${rezDurumBadgeClass(k.durum)}">${escapeHtml(k.durum)}</span></td>

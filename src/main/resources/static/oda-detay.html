@@ -119,7 +119,7 @@
                         </div>
                         <button type="button" id="btnPrevPhoto" class="photo-nav-btn prev hidden" onclick="event.stopPropagation(); gorselGez(-1)" aria-label="Önceki">‹</button>
                         <button type="button" id="btnNextPhoto" class="photo-nav-btn next hidden" onclick="event.stopPropagation(); gorselGez(1)" aria-label="Sonraki">›</button>
-                        <div class="photo-caption hidden" id="gorselEtiket">Büyütmek için tıklayın 🔍</div>
+                        <div class="photo-caption hidden" id="gorselEtiket">Büyütmek için tıklayın </div>
                     </div>
 
                     <div class="thumb-strip" id="kucukResimler"></div>
@@ -164,8 +164,8 @@
                     </div>
                     <div class="cal-grid" id="musaitlikTakvimi"></div>
                     <div style="display:flex;gap:1rem;font-size:0.75rem;margin-top:0.6rem;color:var(--muted);">
-                        <span>🟢 Müsait Gün</span>
-                        <span>🔴 Dolu / Rezerve</span>
+                        <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:2px;background:#dcfce7;border:1px solid #166534;display:inline-block;"></i>Müsait Gün</span>
+                        <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:2px;background:#fee2e2;border:1px solid #991b1b;display:inline-block;"></i>Dolu / Rezerve</span>
                     </div>
 
                     <hr>
@@ -202,9 +202,9 @@
                         </select>
 
                         <div id="odemeBilgiKutusu" class="card-pay-box">
-                            <strong id="odemeBilgiBaslik" style="font-size:0.84rem;color:var(--navy);">🏨 Otelde / Kapıda Ödeme</strong>
+                            <strong id="odemeBilgiBaslik" style="font-size:0.84rem;color:var(--navy);">Otelde / Kapıda Ödeme</strong>
                             <p id="odemeBilgiMetni" style="font-size:0.82rem;color:#334155;margin:0;line-height:1.45;">
-                                Rezervasyonunuz onaylanır; ödemenizi otele giriş (check-in) sırasında nakit veya kart ile yapabilirsiniz.
+                                Rezervasyonunuz onaylanır; ödemenizi yalnızca otele giriş tarihinde resepsiyonda nakit veya kart ile yapabilirsiniz. Giriş tarihinden önce ödeme alınmaz.
                             </p>
                         </div>
 

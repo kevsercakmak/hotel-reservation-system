@@ -16,8 +16,48 @@ import java.util.Map;
 public class FiyatlamaServisi {
 
     public static final int MAX_KONAKLAMA_GUN = 90;
+    public static final BigDecimal KAT_BASINA_FARK = new BigDecimal("200.00");
+    public static final BigDecimal DENIZ_MANZARA_FARKI = new BigDecimal("300.00");
+    public static final String MANZARA_ON_DENIZ = "Ön Cephe — Deniz Manzarası";
+    public static final String MANZARA_ARKA_ORMAN = "Arka Cephe — Orman Manzarası";
+
     private static final BigDecimal YAZ_CARPANI = new BigDecimal("1.20");
     private static final BigDecimal HAFTA_SONU_CARPANI = new BigDecimal("1.15");
+
+    public static String otomatikManzaraBelirle(String odaNumarasi) {
+        if (odaNumarasi == null) {
+            return MANZARA_ON_DENIZ;
+        }
+        String rakamlar = odaNumarasi.replaceAll("[^0-9]", "");
+        if (rakamlar.isEmpty()) {
+            return MANZARA_ON_DENIZ;
+        }
+        int sira = Integer.parseInt(rakamlar) % 100;
+        return (sira >= 1 && sira <= 4) ? MANZARA_ON_DENIZ : MANZARA_ARKA_ORMAN;
+    }
+
+    public static BigDecimal katFarkiHesapla(Integer kat) {
+        if (kat == null || kat <= 1) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return KAT_BASINA_FARK.multiply(BigDecimal.valueOf(kat - 1L)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public static BigDecimal manzaraFarkiHesapla(String manzara) {
+        if (manzara == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        String lower = manzara.toLowerCase(java.util.Locale.forLanguageTag("tr"));
+        if (lower.contains("deniz") || lower.contains("ön cephe") || lower.contains("on cephe")) {
+            return DENIZ_MANZARA_FARKI;
+        }
+        return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public static BigDecimal odaGecelikFiyatHesapla(BigDecimal temelFiyat, Integer kat, String manzara) {
+        BigDecimal baz = temelFiyat != null ? temelFiyat : BigDecimal.ZERO;
+        return baz.add(katFarkiHesapla(kat)).add(manzaraFarkiHesapla(manzara)).setScale(2, RoundingMode.HALF_UP);
+    }
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -35,6 +75,11 @@ public class FiyatlamaServisi {
     ) {}
 
     public FiyatSonucu hesapla(Long odaTipiId, BigDecimal bazFiyat, LocalDate giris, LocalDate cikis, String kuponKodu) {
+        return hesapla(odaTipiId, bazFiyat, 1, null, giris, cikis, kuponKodu);
+    }
+
+    public FiyatSonucu hesapla(Long odaTipiId, BigDecimal bazFiyat, Integer kat, String manzara,
+                               LocalDate giris, LocalDate cikis, String kuponKodu) {
         if (giris == null || cikis == null) {
             throw new IllegalArgumentException("Giriş ve çıkış tarihleri zorunludur.");
         }
@@ -51,6 +96,7 @@ public class FiyatlamaServisi {
         BigDecimal guvenliBaz = (bazFiyat != null && bazFiyat.compareTo(BigDecimal.ZERO) > 0)
                 ? bazFiyat
                 : BigDecimal.ZERO;
+        BigDecimal ekKatVeManzara = katFarkiHesapla(kat).add(manzaraFarkiHesapla(manzara));
 
         List<Map<String, Object>> sezonlar = (odaTipiId != null && jdbcTemplate != null)
                 ? jdbcTemplate.queryForList("""
@@ -77,6 +123,7 @@ public class FiyatlamaServisi {
                     gunluk = gunluk.multiply(YAZ_CARPANI);
                 }
             }
+            gunluk = gunluk.add(ekKatVeManzara);
 
             DayOfWeek dow = cur.getDayOfWeek();
             if (dow == DayOfWeek.FRIDAY || dow == DayOfWeek.SATURDAY) {

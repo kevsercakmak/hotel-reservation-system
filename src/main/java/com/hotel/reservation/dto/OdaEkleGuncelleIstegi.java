@@ -15,6 +15,7 @@ public class OdaEkleGuncelleIstegi {
     private Long odaTipiId;
 
     private String durum; // 'bos', 'dolu', 'temizlikte', 'bakimda'
+    private String manzara;
 
     public OdaEkleGuncelleIstegi() {
     }
@@ -30,4 +31,7 @@ public class OdaEkleGuncelleIstegi {
 
     public String getDurum() { return durum; }
     public void setDurum(String durum) { this.durum = durum; }
+
+    public String getManzara() { return manzara; }
+    public void setManzara(String manzara) { this.manzara = manzara; }
 }

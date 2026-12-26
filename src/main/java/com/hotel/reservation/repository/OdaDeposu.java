@@ -16,6 +16,7 @@ import java.util.Optional;
 public interface OdaDeposu extends JpaRepository<Oda, Long> {
     Optional<Oda> findByOdaNumarasi(String odaNumarasi);
     List<Oda> findByDurum(String durum);
+    long countByKat(Integer kat);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM Oda o WHERE o.id = :id")

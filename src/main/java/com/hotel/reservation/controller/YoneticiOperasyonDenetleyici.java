@@ -380,6 +380,10 @@ public class YoneticiOperasyonDenetleyici {
         if (maas.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Maaş negatif olamaz.");
         }
+        LocalDate iseGirisTarihi = LocalDate.now();
+        if (req.get("iseGirisTarihi") != null && !req.get("iseGirisTarihi").toString().isBlank()) {
+            iseGirisTarihi = LocalDate.parse(req.get("iseGirisTarihi").toString().trim());
+        }
 
         entityManager.createNativeQuery(
                 "INSERT INTO personel (ad, soyad, gorev, telefon, vardiya, maas, ise_giris_tarihi, aktif) " +
@@ -390,7 +394,7 @@ public class YoneticiOperasyonDenetleyici {
                 .setParameter("tel", telefon)
                 .setParameter("vardiya", vardiya)
                 .setParameter("maas", maas)
-                .setParameter("tarih", LocalDate.now())
+                .setParameter("tarih", iseGirisTarihi)
                 .executeUpdate();
 
         logKaydet(auth, "PERSONEL_EKLEME", ad + " " + soyad + " (" + gorev + ") eklendi.");
@@ -431,8 +435,8 @@ public class YoneticiOperasyonDenetleyici {
             @RequestParam(required = false, defaultValue = "") String q,
             @RequestParam(required = false, defaultValue = "") String tarih) {
         StringBuilder sql = new StringBuilder(
-                "SELECT r.id, m.ad || ' ' || m.soyad, o.oda_numarasi, r.oda_id, r.giris_tarihi, r.cikis_tarihi, " +
-                "r.kisi_sayisi, r.toplam_tutar, r.durum " +
+                "SELECT r.id, TRIM(m.ad || ' ' || COALESCE(m.soyad, '')), o.oda_numarasi, r.oda_id, r.giris_tarihi, r.cikis_tarihi, " +
+                "r.kisi_sayisi, r.toplam_tutar, r.durum, TO_CHAR(r.olusturma_tarihi, 'YYYY-MM-DD HH24:MI') " +
                 "FROM rezervasyon r " +
                 "JOIN misafir m ON r.misafir_id = m.id " +
                 "JOIN oda o ON r.oda_id = o.id " +
@@ -474,6 +478,7 @@ public class YoneticiOperasyonDenetleyici {
             m.put("kisiSayisi", r[6]);
             m.put("toplamTutar", r[7]);
             m.put("durum", r[8]);
+            m.put("olusturmaTarihi", r[9] != null ? r[9].toString() : "");
             list.add(m);
         }
         return ResponseEntity.ok(list);

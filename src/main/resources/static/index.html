@@ -28,6 +28,11 @@
                 <!-- JS ile role göre dinamik doldurulacak -->
             </div>
 
+            <div id="guestAdminNavWrap" class="hidden" style="margin-top:0.5rem;">
+                <div class="gsb-section">Yönetici Geçişi</div>
+                <button type="button" class="nav-btn" onclick="adminPanelineDon()">← Yönetici Paneline Dön</button>
+            </div>
+
             <div class="gsb-footer">
                 <div class="auth-status" id="authStatus"></div>
             </div>
@@ -38,6 +43,13 @@
             <div class="mobile-topbar">
                 <span class="mobile-brand">◆ GRAND AURELIA</span>
                 <button type="button" class="mobile-menu-btn" onclick="toggleGuestSidebar()" aria-label="Menüyü aç/kapat">☰ Menü</button>
+            </div>
+            <div id="guestAdminBanner" class="hidden" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;background:linear-gradient(90deg,#0b132b,#1c2541);color:#f8fafc;border-left:4px solid #d4af37;border-radius:10px;padding:0.8rem 1.1rem;margin:0.85rem 1rem 0;font-size:0.86rem;">
+                <div>
+                    <strong style="color:#facc15;">Yönetici Müşteri Önizleme Modu:</strong>
+                    Siteyi müşteri görünümüyle inceliyorsunuz (<span id="guestAdminActorLabel">admin</span>). Müşteri hesabı oturumları bu modda kullanılmaz.
+                </div>
+                <button type="button" class="btn-gold" style="padding:0.42rem 0.9rem;font-size:0.82rem;" onclick="adminPanelineDon()">← Yönetici Paneline Dön</button>
             </div>
 
     <!-- ========================================================= -->
@@ -139,7 +151,10 @@
                         <h3>Oda Seçeneklerimiz</h3>
                         <p class="subtitle">Tüm odalarımızda yüksek hızlı Wi-Fi, 7/24 oda servisi ve açık büfe kahvaltı dahildir.</p>
                     </div>
-                    <span class="badge" id="odaSayisiBadge">Yükleniyor...</span>
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                        <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);padding:0.38rem 0.85rem;font-size:0.82rem;" onclick="showGuestTab('fiyatlar')">Fiyat Politikası</button>
+                        <span class="badge" id="odaSayisiBadge">Yükleniyor...</span>
+                    </div>
                 </div>
                 <div class="card" style="margin-bottom:1.5rem;">
                     <div class="search-widget" style="box-shadow:none;padding:0;">
@@ -153,7 +168,7 @@
                         </div>
                         <div class="widget-field">
                             <label>Oda Tipi</label>
-                            <select id="filtreOdaTipi" onchange="odalarFiltrele()">
+                            <select id="filtreOdaTipi">
                                 <option value="ALL">Tüm Tipler</option>
                                 <option value="Standart">Standart</option>
                                 <option value="Deluxe">Deluxe</option>
@@ -164,7 +179,7 @@
                         </div>
                         <div class="widget-field">
                             <label>Durum</label>
-                            <select id="filtreDurum" onchange="odalarFiltrele()">
+                            <select id="filtreDurum">
                                 <option value="ALL">Tüm Durumlar</option>
                                 <option value="bos">Müsait (Boş)</option>
                                 <option value="dolu">Dolu</option>
@@ -172,12 +187,26 @@
                             </select>
                         </div>
                         <div class="widget-field" style="flex-direction:row;gap:0.4rem;">
-                            <button type="button" class="btn-gold" style="flex:1;" onclick="odalariTariheGoreAra()">Müsait Ara</button>
-                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="odalarGetir()">Tümü</button>
+                            <button type="button" class="btn-gold" style="flex:1;" onclick="odalariTariheGoreAra()">Oda Ara</button>
+                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="tumOdalariGoster()">Tümü</button>
                         </div>
                     </div>
                 </div>
                 <div class="rooms-grid" id="roomsGrid"></div>
+            </section>
+
+            <!-- SEKME A2: FİYAT POLİTİKASI -->
+            <section id="guest-tab-fiyatlar" class="sub-view">
+                <div class="section-header">
+                    <div>
+                        <h3>Oda Fiyat Politikası</h3>
+                        <p class="subtitle">Gecelik oda fiyatlarının oda tipi, kat, cephe/manzara ve sezona göre nasıl hesaplandığını şeffaf şekilde inceleyin.</p>
+                    </div>
+                    <button type="button" class="btn-gold" onclick="showGuestTab('odalar')">Odaları İncele</button>
+                </div>
+                <div id="guestFiyatPolitikasiIcerik">
+                    <div class="card"><p class="muted">Fiyat politikası yükleniyor...</p></div>
+                </div>
             </section>
 
             <!-- SEKME B: REZERVASYONLARIM -->
@@ -205,6 +234,7 @@
                                     <th>Oda No</th>
                                     <th>Giriş Tarihi</th>
                                     <th>Çıkış Tarihi</th>
+                                    <th>Oluşturma</th>
                                     <th>Kişi</th>
                                     <th>Tutar</th>
                                     <th>Durum</th>
@@ -212,7 +242,7 @@
                                 </tr>
                             </thead>
                             <tbody id="rezTableBody">
-                                <tr><td colspan="9" class="muted">Rezervasyonlarınızı görmek için giriş yapın.</td></tr>
+                                <tr><td colspan="10" class="muted">Rezervasyonlarınızı görmek için giriş yapın.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -276,13 +306,13 @@
                             6698 sayılı Kişisel Verilerin Korunması Kanunu (Madde 11) kapsamında kişisel verilerinize erişebilir, kopyasını indirebilir veya hesabınızı anonimleştirebilirsiniz.
                         </p>
                         <div style="display:flex;flex-direction:column;gap:0.75rem;">
-                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="openKvkkModal()">📄 KVKK Aydınlatma Metnini Oku</button>
-                            <button type="button" class="btn-primary" onclick="kvkkVeriIndir()">⬇ Kişisel Verilerimi İndir (JSON)</button>
+                            <button type="button" class="btn-outline" style="color:var(--navy);border-color:var(--navy);" onclick="openKvkkModal()">KVKK Aydınlatma Metnini Oku</button>
+                            <button type="button" class="btn-primary" onclick="kvkkVeriIndir()">Kişisel Verilerimi İndir (JSON)</button>
                             <hr>
                             <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:0.85rem;font-size:0.84rem;color:#991b1b;">
                                 <strong>Hesabımı Anonimleştir:</strong> Kimlik, telefon, e-posta ve adres bilgileriniz geri döndürülemez biçimde anonimleştirilir ve oturumunuz kapatılır. Mali kayıtlar yasal saklama yükümlülüğü nedeniyle anonim olarak tutulur. Aktif veya bekleyen rezervasyonunuz varsa işlem engellenir.
                             </div>
-                            <button type="button" class="btn-danger" onclick="kvkkAnonimlestir()">🛡 Hesabımı Anonimleştir</button>
+                            <button type="button" class="btn-danger" onclick="kvkkAnonimlestir()">Hesabımı Anonimleştir</button>
                         </div>
                     </div>
                 </div>
@@ -322,11 +352,11 @@
                 <div class="form-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
                     <div>
                         <label>Ad *</label>
-                        <input type="text" id="regAd" placeholder="Örn: Kevser" required>
+                        <input type="text" id="regAd" placeholder="Adınız" required>
                     </div>
                     <div>
                         <label>Soyad *</label>
-                        <input type="text" id="regSoyad" placeholder="Örn: Çakmak" required>
+                        <input type="text" id="regSoyad" placeholder="Soyadınız" required>
                     </div>
                 </div>
                 <label>TC Kimlik No (11 Hane) *</label>
@@ -347,7 +377,7 @@
                 <input type="text" id="regAdres" placeholder="Şehir / açık adres">
                 <hr style="margin:0.4rem 0;">
                 <label>Kullanıcı Adı *</label>
-                <input type="text" id="regUser" placeholder="Örn: kevser_misafir" required>
+                <input type="text" id="regUser" placeholder="Kullanıcı adınız" required>
                 <label>Şifre *</label>
                 <input type="password" id="regPass" placeholder="En az 4 karakter" minlength="4" maxlength="72" autocomplete="new-password" required>
                 <input type="hidden" id="regRol" value="misafir">
@@ -374,6 +404,7 @@
             <form onsubmit="rezervasyonOnayla(event)" class="stack-form">
                 <input type="hidden" id="seciliOdaId">
                 <input type="hidden" id="seciliOdaFiyat">
+                <div id="modalOdaFiyatBilgi" style="font-size:0.8rem;color:#334155;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;"></div>
                 <div id="rezOzetKutu" class="summary-box"></div>
                 <div class="form-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
                     <div>

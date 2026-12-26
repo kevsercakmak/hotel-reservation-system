@@ -3,6 +3,8 @@ package com.hotel.reservation.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "oda")
 @Getter
@@ -29,6 +31,18 @@ public class Oda {
     @Column(name = "durum", nullable = false, length = 20)
     private String durum; // 'bos', 'dolu', 'temizlikte', 'bakimda'
 
+    @Column(name = "manzara", length = 100)
+    private String manzara;
+
     @Transient
     private String kapakUrl;
+
+    @Transient
+    private BigDecimal katFarki;
+
+    @Transient
+    private BigDecimal manzaraFarki;
+
+    @Transient
+    private BigDecimal guncelFiyat;
 }

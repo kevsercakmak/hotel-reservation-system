@@ -132,10 +132,11 @@ public class RezervasyonServisi {
         if (fiyatlamaService != null) {
             Long odaTipiId = oda.getOdaTipi() != null ? oda.getOdaTipi().getId() : null;
             toplamTutar = fiyatlamaService.hesapla(
-                    odaTipiId, gecelik, request.getGirisTarihi(), request.getCikisTarihi(), null
+                    odaTipiId, gecelik, oda.getKat(), oda.getManzara(), request.getGirisTarihi(), request.getCikisTarihi(), null
             ).dinamikToplam();
         } else {
-            toplamTutar = gecelik.multiply(BigDecimal.valueOf(geceSayisi));
+            toplamTutar = FiyatlamaServisi.odaGecelikFiyatHesapla(gecelik, oda.getKat(), oda.getManzara())
+                    .multiply(BigDecimal.valueOf(geceSayisi));
         }
 
         // Ek hizmet fiyatlarını toplam tutara dahil et
@@ -195,6 +196,7 @@ public class RezervasyonServisi {
                 .kisiSayisi(r.getKisiSayisi())
                 .toplamTutar(r.getToplamTutar())
                 .durum(r.getDurum())
+                .olusturmaTarihi(r.getOlusturmaTarihi())
                 .build();
     }
 

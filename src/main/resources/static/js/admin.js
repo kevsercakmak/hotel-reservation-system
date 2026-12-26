@@ -53,7 +53,7 @@ function odaDurumRozetHtml(durum) {
 
 function tarihRozetHtml(tarih) {
     if (!tarih) return "-";
-    return `<span class="date-badge">📅 ${escapeHtml(String(tarih).slice(0, 10))}</span>`;
+    return `<span class="date-badge">${escapeHtml(String(tarih).slice(0, 10))}</span>`;
 }
 
 function escapeHtml(value) {
@@ -88,11 +88,16 @@ async function apiFetch(url, options = {}) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    try { sessionStorage.removeItem("admin_musteri_gozetim"); } catch (e) {}
     const now = new Date();
     const yilEl = document.getElementById("rYil");
     const ayEl = document.getElementById("rAy");
     if (yilEl) yilEl.value = now.getFullYear();
     if (ayEl) ayEl.value = now.getMonth() + 1;
+    const pIseGirisEl = document.getElementById("pIseGiris");
+    if (pIseGirisEl) {
+        pIseGirisEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
     kontrolEt();
 });
 
@@ -297,26 +302,29 @@ async function yillikGrafikleriYukle(yil) {
     } catch (e) {}
 }
 
-function raporCsvIndir() {
-    const yil = document.getElementById("rYil").value;
-    let csv = "\uFEFFYil,Ay,ToplamRezervasyon,ToplamGelir,DolulukOrani\n";
-    if (Array.isArray(sonYillikRaporVerisi) && sonYillikRaporVerisi.length > 0) {
-        csv += sonYillikRaporVerisi.map(r =>
-            `${yil},${r.ayAdi || r.ay},${r.toplamRezervasyon ?? 0},${r.toplamGelir ?? 0},${r.dolulukOrani ?? 0}`
-        ).join("\n");
-    } else if (sonRaporVerisi.length) {
-        const r = sonRaporVerisi[0];
-        csv += `${yil},${document.getElementById("rAy").value},${r.toplamRezervasyon},${r.toplamGelir},${r.dolulukOrani}`;
-    } else {
-        return showToast("Önce rapor verisi yüklenmeli.", true);
+async function raporCsvIndir() {
+    const yil = document.getElementById("rYil").value || new Date().getFullYear();
+    try {
+        const res = await fetch(`/api/raporlar/yillik-excel?yil=${encodeURIComponent(yil)}`, {
+            headers: authHeaders(false)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.message || "Excel raporu oluşturulamadı.");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `otel_rapor_${yil}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`${yil} yıllık Excel raporu indirildi.`);
+    } catch (e) {
+        showToast(e.message, true);
     }
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `otel_rapor_${yil}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function temizlikYukle() {
@@ -358,7 +366,7 @@ async function odaTipleriYukle() {
     try {
         const list = await apiFetch("/api/odalar/tipler");
         const opts = (Array.isArray(list) ? list : []).map(t =>
-            `<option value="${Number(t.id)}">${Number(t.id)} - ${escapeHtml(t.tipAdi)} (${escapeHtml(t.temelFiyat)} ₺)</option>`
+            `<option value="${Number(t.id)}">${Number(t.id)} - ${escapeHtml(t.tipAdi)}</option>`
         ).join("");
         const sel = document.getElementById("oTip");
         const sSel = document.getElementById("sezonOdaTipi");
@@ -477,8 +485,8 @@ async function odalarYukle() {
         document.getElementById("admOdaBody").innerHTML = sonOdalarListesi.length
             ? sonOdalarListesi.map(o => `
                 <tr>
-                    <td><strong>${escapeHtml(o.odaNumarasi)}</strong></td>
-                    <td>${escapeHtml(o.odaTipi ? o.odaTipi.tipAdi : '-')}</td>
+                    <td><strong>${escapeHtml(o.odaNumarasi)}</strong><br><small style="color:#64748b;">${escapeHtml(o.kat)}. Kat</small></td>
+                    <td>${escapeHtml(o.odaTipi ? o.odaTipi.tipAdi : '-')}<br><small style="color:#475569;">${escapeHtml(o.manzara || '-')}</small></td>
                     <td>${odaDurumRozetHtml(o.durum)}</td>
                     <td>
                         <select onchange="odaDurumDegistir(${Number(o.id)}, this.value)" style="padding:4px;font-size:0.8rem;">
@@ -509,8 +517,11 @@ async function odaDetayModalAc(id) {
                 <input type="number" id="edOdaM2" min="1" value="${Number(d.metrekare || 32)}" required>
                 <label>Yatak Tipi</label>
                 <input type="text" id="edOdaYatak" value="${escapeHtml(d.yatakTipi || '')}" placeholder="Örn: Çift Kişilik King Yatak" required>
-                <label>Manzara</label>
-                <input type="text" id="edOdaManzara" value="${escapeHtml(d.manzara || '')}" placeholder="Örn: Deniz & Bahçe Manzarası" required>
+                <label>Manzara / Cephe</label>
+                <select id="edOdaManzara" required>
+                    <option value="Ön Cephe — Deniz Manzarası" ${String(d.manzara || '').toLowerCase().includes('deniz') ? 'selected' : ''}>Ön Cephe — Deniz Manzarası</option>
+                    <option value="Arka Cephe — Orman Manzarası" ${String(d.manzara || '').toLowerCase().includes('orman') ? 'selected' : ''}>Arka Cephe — Orman Manzarası</option>
+                </select>
                 <label>Açıklama</label>
                 <textarea id="edOdaAciklama" rows="3" placeholder="Oda açıklaması">${escapeHtml(d.aciklama || '')}</textarea>
                 <div style="display:flex;justify-content:flex-end;gap:0.6rem;margin-top:0.5rem;">
@@ -623,7 +634,8 @@ async function odaEkle(e) {
             }
         }
 
-        showToast(`Oda eklendi${files.length ? ` ve ${files.length} görsel yüklendi` : ""}.`);
+        const manzaraBilgi = data.manzara ? ` (${data.manzara})` : "";
+        showToast(`Oda eklendi${manzaraBilgi}${files.length ? ` ve ${files.length} görsel yüklendi` : ""}.`);
         e.target.reset();
         odalarYukle();
     } catch (err) {
@@ -701,6 +713,7 @@ async function rezListesiYukle() {
                     <td>Oda ${escapeHtml(r.odaNumarasi)}</td>
                     <td>${tarihRozetHtml(r.girisTarihi)}</td>
                     <td>${tarihRozetHtml(r.cikisTarihi)}</td>
+                    <td style="white-space:nowrap;font-size:0.8rem;color:#475569;">${escapeHtml(r.olusturmaTarihi || '-')}</td>
                     <td>${Number(r.toplamTutar ?? 0).toFixed(2)} ₺</td>
                     <td><strong>${escapeHtml(r.durum)}</strong></td>
                     <td style="white-space:nowrap;">
@@ -713,7 +726,7 @@ async function rezListesiYukle() {
                     </td>
                 </tr>
             `).join("")
-            : `<tr><td colspan="8" class="muted">Eşleşen rezervasyon bulunamadı.</td></tr>`;
+            : `<tr><td colspan="9" class="muted">Eşleşen rezervasyon bulunamadı.</td></tr>`;
     } catch (e) {
         showToast(e.message, true);
     }
@@ -728,11 +741,11 @@ async function admRezDetayAc(id, acikPii = false) {
         const odemeler = data.odemeler || [];
         const piiBar = data.piiMaskeli
             ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap;background:#fef9c3;border:1px solid #fde047;color:#854d0e;padding:0.5rem 0.75rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.8rem;">
-                   <span>🔒 KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
+                   <span>KVKK gereği kimlik ve iletişim verileri maskelenmiştir.</span>
                    <button type="button" class="btn-sm btn-warn" onclick="admRezDetayAc(${Number(id)}, true)">Açık Göster (Denetim Kayıtlı)</button>
                </div>`
             : `<div style="background:#e0f2fe;border:1px solid #bae6fd;color:#075985;padding:0.5rem 0.75rem;border-radius:8px;margin-bottom:0.9rem;font-size:0.8rem;">
-                   👁 Açık veri görüntülendi (KVKK denetim kaydı oluşturuldu).
+                   Açık veri görüntülendi (KVKK denetim kaydı oluşturuldu).
                </div>`;
         admModalAc(`Rezervasyon #${id} Detayı`, `
             ${piiBar}
@@ -740,6 +753,7 @@ async function admRezDetayAc(id, acikPii = false) {
                 <strong>Misafir:</strong> ${escapeHtml(r.misafir_adi)} &nbsp;|&nbsp; <strong>T.C.:</strong> ${escapeHtml(r.kimlik_no || '-')}<br>
                 <strong>İletişim:</strong> ${escapeHtml(r.telefon || '-')} • ${escapeHtml(r.eposta || '-')}<br>
                 <strong>Oda:</strong> Oda ${escapeHtml(r.oda_numarasi)} (${escapeHtml(r.oda_tipi)}) &nbsp;|&nbsp; <strong>Tarihler:</strong> ${escapeHtml(r.giris_tarihi)} → ${escapeHtml(r.cikis_tarihi)}<br>
+                <strong>Oluşturma Tarihi:</strong> ${escapeHtml(r.olusturma_tarihi || '-')}<br>
                 <strong>Tutar:</strong> ${Number(oz.rezervasyonTutari || 0).toFixed(2)} ₺ &nbsp;|&nbsp; <strong>Tahsil Edilen:</strong> ${Number(oz.odenenToplam || 0).toFixed(2)} ₺ &nbsp;|&nbsp; <strong>Bekleyen:</strong> ${Number(oz.bekleyenOdemeToplam || 0).toFixed(2)} ₺
             </div>
             <h4 style="margin:0.6rem 0 0.4rem;">Ekstra Hizmetler</h4>
@@ -785,12 +799,13 @@ async function personelYukle() {
             <tr style="opacity:${p.aktif ? '1' : '0.55'};">
                 <td><strong>${escapeHtml(p.ad)} ${escapeHtml(p.soyad)}</strong><br><small>${escapeHtml(p.telefon)}</small></td>
                 <td>${escapeHtml(p.gorev)}</td>
+                <td>${tarihRozetHtml(p.iseGirisTarihi)}</td>
                 <td>${escapeHtml(p.vardiya)}</td>
                 <td>${escapeHtml(p.maas)} ₺</td>
-                <td>${p.aktif ? '🟢 Aktif' : '⚪ Pasif'}</td>
+                <td>${p.aktif ? '<span class="status-pill status-bos">Aktif</span>' : '<span class="status-pill status-bakimda">Pasif</span>'}</td>
                 <td><button class="btn-sm ${p.aktif ? 'btn-warn' : 'btn-ok'}" onclick="personelDurumDegistir(${Number(p.id)})">${p.aktif ? 'Pasif Yap' : 'Aktif Et'}</button></td>
             </tr>
-        `).join("") : `<tr><td colspan="6" class="muted">Kayıtlı personel bulunamadı.</td></tr>`;
+        `).join("") : `<tr><td colspan="7" class="muted">Kayıtlı personel bulunamadı.</td></tr>`;
 
         // Giriş hesabı olmayan aktif resepsiyon/yönetici personellerini dropdown'a doldur
         const sel = document.getElementById("yKulPersonelSec");
@@ -804,9 +819,6 @@ async function personelYukle() {
                 adaylar.map(p =>
                     `<option value="${Number(p.id)}" data-rol="${escapeHtml(p.gorev)}">#${Number(p.id)} ${escapeHtml(p.ad)} ${escapeHtml(p.soyad)} (${escapeHtml(p.gorev)})</option>`
                 ).join("");
-            if (adaylar.length > 0) {
-                sel.value = String(adaylar[0].id);
-            }
             yetkiliPersonelSecimDegisti();
         }
     } catch (e) {
@@ -850,7 +862,8 @@ async function personelKaydet(e) {
                 gorev: document.getElementById("pGorev").value,
                 telefon: document.getElementById("pTel").value.trim(),
                 vardiya: document.getElementById("pVardiya").value,
-                maas: parseFloat(document.getElementById("pMaas").value)
+                maas: parseFloat(document.getElementById("pMaas").value),
+                iseGirisTarihi: document.getElementById("pIseGiris")?.value || ""
             })
         });
         showToast("Personel eklendi.");
@@ -1047,7 +1060,7 @@ async function crmYukle() {
                 <td>${escapeHtml(m.rezSayisi)}</td>
                 <td><span class="badge">${escapeHtml(m.sadakatPuani)} Puan</span></td>
                 <td>${escapeHtml(m.crmNotu || '-')}</td>
-                <td>${m.karaListe ? '⛔ Kara Liste' : '✅ Normal'}</td>
+                <td>${m.karaListe ? '<span class="status-pill status-dolu">Kara Liste</span>' : '<span class="status-pill status-bos">Normal</span>'}</td>
                 <td><button class="btn-sm btn-info" onclick="crmDuzenle(${Number(m.id)})">Not / Kara Liste</button></td>
             </tr>
         `).join("") : `<tr><td colspan="8" class="muted">Kayıtlı misafir bulunamadı.</td></tr>`;
@@ -1155,7 +1168,7 @@ async function operasyonYukle() {
                     <td><strong>Oda ${escapeHtml(t.odaNo)}</strong></td>
                     <td>${escapeHtml(t.personel)}</td>
                     <td>${escapeHtml(t.notlar || '-')}</td>
-                    <td>${t.durum === 'tamamlandi' ? '🟢 Tamamlandı' : '🟡 ' + escapeHtml(t.durum)}</td>
+                    <td>${t.durum === 'tamamlandi' ? '<span class="status-pill status-bos">Tamamlandı</span>' : `<span class="status-pill status-temizlikte">${escapeHtml(t.durum)}</span>`}</td>
                     <td><small>${escapeHtml((t.tarih || '').slice(0, 16))}</small></td>
                     <td>${t.durum !== 'tamamlandi'
                         ? `<button class="btn-sm btn-ok" onclick="temizlikTamamla(${Number(t.id)})">Tamamla</button>`
@@ -1173,7 +1186,7 @@ async function operasyonYukle() {
                     <td>${escapeHtml(a.personel || 'Atanmadı')}</td>
                     <td>${escapeHtml(a.aciklama)}</td>
                     <td><strong>${escapeHtml(a.oncelik)}</strong></td>
-                    <td>${a.durum === 'cozuldu' ? '🟢 Çözüldü' : '🔴 ' + escapeHtml(a.durum)}</td>
+                    <td>${a.durum === 'cozuldu' ? '<span class="status-pill status-bos">Çözüldü</span>' : `<span class="status-pill status-dolu">${escapeHtml(a.durum)}</span>`}</td>
                     <td>${a.durum !== 'cozuldu'
                         ? `<button class="btn-sm btn-ok" onclick="arizaCoz(${Number(a.id)})">Çözüldü</button>`
                         : '-'}</td>
@@ -1323,7 +1336,7 @@ async function kampanyaYukle() {
                 <td><strong>${escapeHtml(k.kod)}</strong></td>
                 <td>${escapeHtml(k.aciklama)}</td>
                 <td>%${escapeHtml(k.indirimOrani)}</td>
-                <td>${k.aktif ? '🟢 Aktif' : '⚪ Pasif'}</td>
+                <td>${k.aktif ? '<span class="status-pill status-bos">Aktif</span>' : '<span class="status-pill status-bakimda">Pasif</span>'}</td>
                 <td style="display:flex;gap:4px;flex-wrap:wrap;">
                     <button class="btn-sm ${k.aktif ? 'btn-warn' : 'btn-ok'}" onclick="kampanyaDurumDegistir(${Number(k.id)})">${k.aktif ? 'Pasif Yap' : 'Aktif Et'}</button>
                     <button class="btn-danger" onclick="kampanyaSil(${Number(k.id)})">Sil</button>
